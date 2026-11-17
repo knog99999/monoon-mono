@@ -52,6 +52,9 @@ class _VideoViewerPageState extends State<VideoViewerPage> {
     initialPage: widget.initialIndex,
   );
 
+  /// 지금 보고 있는 사람의 위치. 넘기는 도중에는 화면을 더 많이 차지한 쪽이다.
+  late int _current = widget.initialIndex;
+
   @override
   void dispose() {
     _pages.dispose();
@@ -74,6 +77,7 @@ class _VideoViewerPageState extends State<VideoViewerPage> {
               controller: _pages,
               scrollDirection: Axis.vertical,
               itemCount: widget.stories.length,
+              onPageChanged: (index) => setState(() => _current = index),
               itemBuilder: (context, index) {
                 final story = widget.stories[index];
                 return _StoryPage(
@@ -81,6 +85,9 @@ class _VideoViewerPageState extends State<VideoViewerPage> {
                   story: story,
                   cellId: widget.cellId,
                   now: now,
+                  // 넘기는 도중에는 두 사람의 화면이 함께 보인다.
+                  // 지금 보고 있는 쪽만 재생해서, 다음 사람의 영상이 미리 흘러가지 않게 한다.
+                  active: index == _current,
                 );
               },
             ),
@@ -170,11 +177,15 @@ class _StoryPage extends StatefulWidget {
     required this.story,
     required this.cellId,
     required this.now,
+    required this.active,
   });
 
   final Story story;
   final String cellId;
   final DateTime now;
+
+  /// 지금 보고 있는 화면인지. 그럴 때만 영상을 재생한다.
+  final bool active;
 
   @override
   State<_StoryPage> createState() => _StoryPageState();
@@ -183,8 +194,14 @@ class _StoryPage extends StatefulWidget {
 class _StoryPageState extends State<_StoryPage>
     with SingleTickerProviderStateMixin {
   /// 영상의 재생 위치. 실제 재생을 붙이면 플레이어의 재생 위치로 바꾼다.
-  late final AnimationController _playback = AnimationController(vsync: this)
-    ..addStatusListener(_onPlaybackStatus);
+  ///
+  /// 꾸밈용 움직임이 아니라 영상의 길이를 재는 시계다. 기기에서 움직임 줄이기를 켜면
+  /// 보통의 움직임은 시간이 짧아지는데, 그러면 영상이 5초를 채우지 못하고 넘어간다.
+  /// 그래서 설정과 상관없이 길이를 그대로 지키게 한다.
+  late final AnimationController _playback = AnimationController(
+    vsync: this,
+    animationBehavior: AnimationBehavior.preserve,
+  )..addStatusListener(_onPlaybackStatus);
 
   late int _index = widget.story.entryIndex;
 
@@ -195,7 +212,20 @@ class _StoryPageState extends State<_StoryPage>
   @override
   void initState() {
     super.initState();
-    _play();
+    if (widget.active) _play();
+  }
+
+  @override
+  void didUpdateWidget(_StoryPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active == oldWidget.active) return;
+    if (widget.active) {
+      // 다른 사람을 보다가 넘어왔으면 처음 보여줄 영상부터 다시 재생한다.
+      _index = widget.story.entryIndex;
+      _play();
+    } else {
+      _playback.reset();
+    }
   }
 
   @override

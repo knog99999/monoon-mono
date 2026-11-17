@@ -277,6 +277,61 @@ void main() {
       expect(find.text('사슴 봤어요'), findsOneWidget);
     });
 
+    testWidgets('기기에서 움직임 줄이기를 켜도 영상 길이만큼 재생한 뒤에 넘어간다', (tester) async {
+      // 화면의 설정값만 바꾸는 것이 아니라, 기기의 접근성 설정 자체를 켠다.
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pumpScreen(tester, _viewer(), reduceMotion: true);
+
+      // 5초가 되기 전에는 넘어가지 않는다.
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('벚꽃 거의 다 폈어요'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 3100));
+      expect(find.text('사슴 봤어요'), findsOneWidget);
+    });
+
+    testWidgets('넘기다 멈춘 사이에 다음 사람의 영상이 먼저 흘러가지 않는다', (tester) async {
+      // 영상이 하나뿐인 '온'을 보다가, 영상이 여러 개인 '수'를 조금만 끌어온 채로 멈춘다.
+      await pumpScreen(
+        tester,
+        VideoViewerPage(
+          cellId: testCellId,
+          cellName: '서울숲',
+          videoCount: 128,
+          stories: [_on, _su],
+          now: testNow,
+        ),
+      );
+      expect(find.text('온님'), findsOneWidget);
+
+      final gesture = await tester.startGesture(const Offset(195, 500));
+      await gesture.moveBy(const Offset(0, -30));
+      await gesture.moveBy(const Offset(0, -90));
+      await tester.pump();
+      // 절반을 넘기지 않았으니 아직 '온'을 보고 있다.
+
+      // 손을 멈춘 채 영상 하나가 끝나고도 남을 시간을 보낸다.
+      await tester.pump(const Duration(milliseconds: 5100));
+      await tester.pump(const Duration(seconds: 1));
+
+      // 마저 넘긴다.
+      await gesture.moveBy(const Offset(0, -400));
+      await gesture.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 800));
+      await tester.pump(const Duration(milliseconds: 800));
+
+      // '수'의 영상은 처음 보여줄 영상부터 시작해야 한다.
+      expect(find.text('수님'), findsOneWidget);
+      expect(find.text('벚꽃 거의 다 폈어요'), findsOneWidget);
+      expect(_position(tester), '영상 3개 가운데 2번째');
+    });
+
     testWidgets('움직임 줄이기를 켜도 이어 재생은 된다', (tester) async {
       await pumpScreen(tester, _viewer(), reduceMotion: true);
 
