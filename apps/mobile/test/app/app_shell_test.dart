@@ -1,0 +1,360 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:monoon/app/app.dart';
+import 'package:monoon/app/shell/monoon_tab_bar.dart';
+import 'package:monoon/data/sample/sample_neighborhood.dart';
+import 'package:monoon/designsystem/theme/accent.dart';
+import 'package:monoon/domain/entities/my_place.dart';
+import 'package:monoon/domain/failures/locate_failure.dart';
+import 'package:monoon/features/map/screens/map_page.dart';
+
+import '../support/fake_locator.dart';
+import '../support/fake_playback.dart';
+import '../support/fake_recorder.dart';
+
+Color _shutterBorderColor(WidgetTester tester) {
+  final container = tester.widget<Container>(
+    find
+        .descendant(
+          of: find.byType(ShutterButton),
+          matching: find.byType(Container),
+        )
+        .first,
+  );
+  final decoration = container.decoration! as BoxDecoration;
+  return (decoration.border! as Border).top.color;
+}
+
+/// 화면 전환이 끝날 만큼 시간을 보낸다.
+///
+/// 지도에는 끝나지 않는 움직임이 있어서 pumpAndSettle을 쓸 수 없다.
+Future<void> _settle(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+}
+
+/// 카메라와 영상 재생 장치 없이 앱 전체를 띄운다.
+Widget _app({FakePlaybacks? playbacks, FakeLocator? locator}) => MonoonApp(
+  recorderFactory: FakeRecorder.new,
+  previewBuilder: fakeVideoPreview,
+  playbackFactory: (playbacks ?? FakePlaybacks()).call,
+  placeLocator: locator ?? FakeLocator(),
+);
+
+/// 앱을 띄우고 내 위치를 확인할 때까지 기다린다.
+Future<void> _pumpApp(
+  WidgetTester tester, {
+  FakePlaybacks? playbacks,
+  FakeLocator? locator,
+}) async {
+  await tester.pumpWidget(_app(playbacks: playbacks, locator: locator));
+  await tester.pump();
+}
+
+/// 셔터를 눌러 찍기 화면을 열고, 2초를 찍은 뒤 멈춘다.
+Future<void> _record(WidgetTester tester) async {
+  await tester.tap(find.byType(ShutterButton));
+  await _settle(tester);
+  await tester.tap(find.bySemanticsLabel('녹화 시작'));
+  await tester.pump();
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 2));
+  await tester.tap(find.bySemanticsLabel('녹화 멈추기'));
+  await _settle(tester);
+}
+
+/// 다른 앱에 갔다가 돌아온다.
+Future<void> _comeBack(WidgetTester tester) async {
+  // 실제 기기처럼 중간 상태를 차례로 거친다.
+  for (final state in const [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(state);
+  }
+  await tester.pump();
+  await tester.pump();
+}
+
+const _pangyo = MyPlace(
+  cellId: '8830e1d8c9fffff',
+  cellName: '삼평동',
+  areaName: '삼평동',
+);
+
+void main() {
+  testWidgets('앱을 열면 지도 탭에서 시작하고 탭 네 개와 셔터가 보인다', (tester) async {
+    await _pumpApp(tester);
+
+    for (final tab in MonoonTab.values) {
+      expect(
+        find.descendant(
+          of: find.byType(MonoonTabBar),
+          matching: find.text(tab.label),
+        ),
+        findsOneWidget,
+      );
+    }
+    expect(find.byType(ShutterButton), findsOneWidget);
+    expect(find.byType(MapPage), findsOneWidget);
+    expect(find.text('성수역 · 내 칸'), findsOneWidget);
+  });
+
+  testWidgets('탭을 누르면 그 탭의 화면으로 바뀐다', (tester) async {
+    await _pumpApp(tester);
+
+    await tester.tap(find.bySemanticsLabel('이웃'));
+    await _settle(tester);
+
+    expect(find.textContaining('이웃의 영상이 모일 자리'), findsOneWidget);
+    expect(find.text('성수역 · 내 칸'), findsNothing);
+  });
+
+  testWidgets('다른 탭을 보는 동안에는 지도의 움직임이 멈춘다', (tester) async {
+    await _pumpApp(tester);
+
+    await tester.tap(find.bySemanticsLabel('이웃'));
+    // 지도의 움직임이 계속 돌면 여기서 끝나지 않고 시간 초과가 난다.
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('이웃의 영상이 모일 자리'), findsOneWidget);
+  });
+
+  testWidgets('셔터를 누르면 찍기 화면이 열리고 닫을 수 있다', (tester) async {
+    await _pumpApp(tester);
+
+    await tester.tap(find.byType(ShutterButton));
+    await _settle(tester);
+    expect(find.text('눌러서 찍기 · 최대 5초'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('닫기'));
+    await _settle(tester);
+    expect(find.text('눌러서 찍기 · 최대 5초'), findsNothing);
+  });
+
+  testWidgets('강조 색의 기본값은 핑크이고, 프리셋을 고르면 셔터 테두리 색이 바뀐다', (tester) async {
+    await _pumpApp(tester);
+    expect(_shutterBorderColor(tester), AccentPreset.pink.color);
+
+    await tester.tap(find.bySemanticsLabel('나'));
+    await _settle(tester);
+    await tester.tap(find.bySemanticsLabel('강조 색 민트'));
+    await _settle(tester);
+
+    expect(_shutterBorderColor(tester), AccentPreset.mint.color);
+  });
+
+  group('찍어서 올리기', () {
+    testWidgets('영상을 찍고 설명을 써서 올리면 지도의 내 칸에 올라간다', (tester) async {
+      await _pumpApp(tester);
+      expect(find.text('영상 86'), findsOneWidget);
+
+      await _record(tester);
+      expect(find.text('새 영상'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), '방금 찍은 우리 동네');
+      await tester.tap(find.text('올리기'));
+      await _settle(tester);
+
+      // 지도로 돌아오고, 내 칸의 영상 개수가 하나 늘어 있다.
+      expect(find.byType(MapPage), findsOneWidget);
+      expect(find.text('새 영상'), findsNothing);
+      expect(find.text('영상 87'), findsOneWidget);
+      expect(find.text('영상 86'), findsNothing);
+      expect(find.text('성수역 칸에 올라갔어요'), findsOneWidget);
+    });
+
+    testWidgets('올린 뒤 내 칸을 누르면 방금 올린 영상이 먼저 나오고 재생된다', (tester) async {
+      final playbacks = FakePlaybacks();
+      await _pumpApp(tester, playbacks: playbacks);
+
+      await _record(tester);
+      await tester.enterText(find.byType(TextField), '방금 찍은 우리 동네');
+      await tester.tap(find.text('올리기'));
+      await _settle(tester);
+
+      await tester.tap(find.text('성수역 · 내 칸'));
+      await _settle(tester);
+
+      expect(find.text('나님'), findsOneWidget);
+      expect(find.text('방금 찍은 우리 동네'), findsOneWidget);
+      expect(find.text('최근 24시간 · 영상 87개'), findsOneWidget);
+
+      // 찍어 둔 파일을 재생한다.
+      expect(playbacks.created.single.filePath, '/fake/video.mp4');
+      expect(playbacks.created.single.played, 1);
+      expect(
+        find.byKey(const Key('fake-playback-/fake/video.mp4')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('다른 탭에서 올려도 지도로 돌아온다', (tester) async {
+      await _pumpApp(tester);
+      await tester.tap(find.bySemanticsLabel('나'));
+      await _settle(tester);
+
+      await _record(tester);
+      await tester.tap(find.text('올리기'));
+      await _settle(tester);
+
+      expect(find.text('성수역 · 내 칸'), findsOneWidget);
+      expect(find.text('영상 87'), findsOneWidget);
+    });
+
+    testWidgets('설명 쓰는 화면에서 다시 찍기를 누르면 찍기 화면으로 돌아간다', (tester) async {
+      await _pumpApp(tester);
+
+      await _record(tester);
+      await tester.tap(find.byTooltip('다시 찍기'));
+      await _settle(tester);
+
+      expect(find.text('눌러서 찍기 · 최대 5초'), findsOneWidget);
+      expect(find.text('새 영상'), findsNothing);
+    });
+
+    testWidgets('찍다가 그만두면 아무것도 올라가지 않는다', (tester) async {
+      await _pumpApp(tester);
+
+      await _record(tester);
+      await tester.tap(find.byTooltip('다시 찍기'));
+      await _settle(tester);
+      await tester.tap(find.byTooltip('닫기'));
+      await _settle(tester);
+
+      expect(find.byType(MapPage), findsOneWidget);
+      expect(find.text('영상 86'), findsOneWidget);
+      expect(find.text('성수역 칸에 올라갔어요'), findsNothing);
+    });
+  });
+
+  group('내 위치', () {
+    testWidgets('위치를 확인하는 동안에는 지도와 탭을 보여주지 않는다', (tester) async {
+      final locator = FakeLocator()..gate = Completer<void>();
+      await _pumpApp(tester, locator: locator);
+
+      expect(find.text('내가 있는 칸을 찾고 있어요'), findsOneWidget);
+      expect(find.byType(MapPage), findsNothing);
+      expect(find.byType(MonoonTabBar), findsNothing);
+
+      locator.gate!.complete();
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(MapPage), findsOneWidget);
+      expect(find.byType(MonoonTabBar), findsOneWidget);
+    });
+
+    testWidgets('위치를 알 수 없으면 이유를 안내하고, 지도도 셔터도 보여주지 않는다', (tester) async {
+      await _pumpApp(
+        tester,
+        locator: FakeLocator(problem: LocateProblem.permissionDenied),
+      );
+
+      expect(find.text('위치를 쓸 수 없어요'), findsOneWidget);
+      expect(find.byType(MapPage), findsNothing);
+      expect(find.byType(ShutterButton), findsNothing);
+    });
+
+    testWidgets('내가 있는 곳의 동 이름과 칸 이름을 지도에 보여준다', (tester) async {
+      await _pumpApp(tester, locator: FakeLocator(place: _pangyo));
+
+      expect(find.text('삼평동'), findsOneWidget);
+      expect(find.text('삼평동 · 내 칸'), findsOneWidget);
+      expect(find.text('성수역 · 내 칸'), findsNothing);
+    });
+
+    testWidgets('영상은 내가 있는 칸에 올라간다', (tester) async {
+      await _pumpApp(tester, locator: FakeLocator(place: _pangyo));
+
+      await _record(tester);
+      expect(find.text('삼평동 칸'), findsOneWidget);
+      await tester.tap(find.text('올리기'));
+      await _settle(tester);
+
+      expect(find.text('삼평동 칸에 올라갔어요'), findsOneWidget);
+      expect(find.text('영상 87'), findsOneWidget);
+    });
+
+    testWidgets('다른 칸으로 옮긴 뒤 앱으로 돌아오면 새 칸을 가운데 둔 지도로 바뀐다', (tester) async {
+      final locator = FakeLocator();
+      await _pumpApp(tester, locator: locator);
+
+      // 성수에서 영상을 하나 올린다.
+      await _record(tester);
+      await tester.tap(find.text('올리기'));
+      await _settle(tester);
+      expect(find.text('영상 87'), findsOneWidget);
+
+      // 판교로 옮긴 뒤 앱으로 돌아온다.
+      locator.place = _pangyo;
+      await _comeBack(tester);
+
+      expect(find.text('삼평동 · 내 칸'), findsOneWidget);
+      expect(find.text('성수역 · 내 칸'), findsNothing);
+      // 성수에서 올린 영상은 판교 칸에 끼워 넣지 않는다.
+      expect(find.text('영상 86'), findsOneWidget);
+    });
+
+    testWidgets('찍은 뒤 설명을 쓰는 동안 칸이 바뀌어도, 영상은 찍은 칸에 올라간다', (tester) async {
+      final locator = FakeLocator();
+      await _pumpApp(tester, locator: locator);
+
+      // 성수에서 찍고, 설명을 쓰는 화면에서 판교로 옮긴 뒤 앱으로 돌아온다.
+      await _record(tester);
+      locator.place = _pangyo;
+      await _comeBack(tester);
+
+      // 찍은 칸은 그대로 성수다.
+      expect(find.text('성수역 칸'), findsOneWidget);
+      await tester.tap(find.text('올리기'));
+      await _settle(tester);
+
+      expect(find.text('성수역 칸에 올라갔어요'), findsOneWidget);
+      // 지금 있는 판교 칸에는 끼워 넣지 않는다.
+      expect(find.text('삼평동 · 내 칸'), findsOneWidget);
+      expect(find.text('영상 86'), findsOneWidget);
+
+      // 성수로 돌아오면 거기서 찍은 영상이 내 칸에 보인다.
+      locator.place = samplePlace;
+      await _comeBack(tester);
+      expect(find.text('성수역 · 내 칸'), findsOneWidget);
+      expect(find.text('영상 87'), findsOneWidget);
+    });
+
+    testWidgets('찍기 화면을 연 채로 칸이 바뀌면, 새 칸에서 찍은 영상으로 올라간다', (tester) async {
+      final locator = FakeLocator();
+      await _pumpApp(tester, locator: locator);
+
+      await tester.tap(find.byType(ShutterButton));
+      await _settle(tester);
+      expect(find.text('성수역 칸에 올라가요'), findsOneWidget);
+
+      // 찍기 전에 판교로 옮긴 뒤 앱으로 돌아온다.
+      locator.place = _pangyo;
+      await _comeBack(tester);
+      expect(find.text('삼평동 칸에 올라가요'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('녹화 시작'));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+      await tester.tap(find.bySemanticsLabel('녹화 멈추기'));
+      await _settle(tester);
+
+      expect(find.text('삼평동 칸'), findsOneWidget);
+      await tester.tap(find.text('올리기'));
+      await _settle(tester);
+
+      expect(find.text('삼평동 칸에 올라갔어요'), findsOneWidget);
+      expect(find.text('삼평동 · 내 칸'), findsOneWidget);
+      expect(find.text('영상 87'), findsOneWidget);
+    });
+  });
+}
