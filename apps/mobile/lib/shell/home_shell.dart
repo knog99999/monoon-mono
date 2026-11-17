@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../features/map/data/sample_neighborhood.dart';
+import '../features/map/map_page.dart';
 import '../features/me/me_page.dart';
 import '../features/placeholder_page.dart';
 import '../theme/accent.dart';
@@ -48,9 +50,10 @@ class _HomeShellState extends State<HomeShell> {
         child: IndexedStack(
           index: _tab.index,
           children: [
-            const PlaceholderPage(
-              title: '지도',
-              description: '내 칸과 주변 여섯 칸의 최근 24시간 영상이 보일 자리예요.',
+            // 다른 탭을 보는 동안에는 지도의 움직임을 멈춘다.
+            TickerMode(
+              enabled: _tab == MonoonTab.map,
+              child: MapPage(neighborhood: sampleNeighborhood),
             ),
             const PlaceholderPage(
               title: '이웃',

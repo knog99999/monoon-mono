@@ -36,11 +36,14 @@ class MonoonTabBar extends StatelessWidget {
       final selected = tab == current;
       final color = selected ? scheme.onSurface : scheme.onSurfaceVariant;
       return Expanded(
+        // 하위 요소의 접근성 정보를 빼고 이름을 하나로 읽히게 하므로,
+        // 화면 낭독이 실행할 탭 동작을 여기에 직접 연결해야 한다.
         child: Semantics(
           selected: selected,
           button: true,
           label: tab.label,
           excludeSemantics: true,
+          onTap: () => onSelected(tab),
           child: InkResponse(
             onTap: () => onSelected(tab),
             child: Column(
