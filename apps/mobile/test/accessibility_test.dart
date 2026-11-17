@@ -5,6 +5,7 @@ import 'package:monoon/features/video/video_viewer_page.dart';
 import 'package:monoon/shell/monoon_tab_bar.dart';
 import 'package:monoon/theme/accent.dart';
 
+import 'support/fake_locator.dart';
 import 'support/fake_playback.dart';
 import 'support/fake_recorder.dart';
 
@@ -36,12 +37,19 @@ Widget _app({FakePlaybacks? playbacks}) => MonoonApp(
   recorderFactory: FakeRecorder.new,
   previewBuilder: fakeVideoPreview,
   playbackFactory: (playbacks ?? FakePlaybacks()).call,
+  placeLocator: FakeLocator(),
 );
+
+/// 앱을 띄우고 내 위치를 확인할 때까지 기다린다.
+Future<void> _pumpApp(WidgetTester tester, {FakePlaybacks? playbacks}) async {
+  await tester.pumpWidget(_app(playbacks: playbacks));
+  await tester.pump();
+}
 
 void main() {
   testWidgets('하단 탭은 화면 낭독으로 고를 수 있다', (tester) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(_app());
+    await _pumpApp(tester);
 
     for (final tab in MonoonTab.values) {
       expect(
@@ -60,7 +68,7 @@ void main() {
 
   testWidgets('셔터는 화면 낭독으로 누를 수 있다', (tester) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(_app());
+    await _pumpApp(tester);
 
     tester.semantics.tap(find.semantics.byLabel('영상 찍기'));
     await _settle(tester);
@@ -71,7 +79,7 @@ void main() {
 
   testWidgets('강조 색은 화면 낭독으로 고를 수 있다', (tester) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(_app());
+    await _pumpApp(tester);
 
     tester.semantics.tap(find.semantics.byLabel('나'));
     await _settle(tester);
@@ -85,7 +93,7 @@ void main() {
 
   testWidgets('지도의 칸은 화면 낭독으로 열 수 있다', (tester) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(_app());
+    await _pumpApp(tester);
 
     tester.semantics.tap(find.semantics.byLabel('서울숲 칸, 영상 128개'));
     await _settle(tester);
