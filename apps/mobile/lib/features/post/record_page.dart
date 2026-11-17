@@ -126,9 +126,11 @@ class _RecordPageState extends State<RecordPage>
     setState(() => _phase = _Phase.saving);
     await _guard(() async {
       final path = await _recorder.stop();
-      if (mounted) {
-        Navigator.of(context).pop(RecordedVideo(path: path, length: length));
-      }
+      // 저장을 기다리는 사이에 이미 닫았으면 여기서 또 닫지 않는다.
+      // 닫히는 움직임이 끝나기 전에는 화면이 아직 남아 있어서, 그대로 닫으면
+      // 이 화면 아래에 있던 화면이 대신 닫힌다.
+      if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+      Navigator.of(context).pop(RecordedVideo(path: path, length: length));
     });
   }
 

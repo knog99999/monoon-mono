@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/features/post/record_page.dart';
@@ -168,6 +170,49 @@ void main() {
       expect(find.bySemanticsLabel('녹화 멈추기'), findsOneWidget);
 
       handle.dispose();
+    });
+  });
+
+  group('영상을 저장하는 동안', () {
+    testWidgets('저장이 끝나기 전에 화면을 닫으면, 저장이 끝나도 아래 화면까지 닫지 않는다', (tester) async {
+      final recorder = FakeRecorder()..stopGate = Completer<void>();
+      final result = await _open(tester, recorder);
+
+      await _tapShutter(tester, recording: false);
+      await tester.pump(const Duration(seconds: 2));
+      await _tapShutter(tester, recording: true);
+      expect(find.text('영상을 저장하는 중이에요'), findsOneWidget);
+
+      // 저장을 기다리는 사이에 닫는다. 닫히는 움직임이 아직 끝나지 않았다.
+      await tester.tap(find.byTooltip('닫기'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      // 그 사이에 저장이 끝난다.
+      recorder.stopGate!.complete();
+      await settle(tester);
+
+      // 찍기 화면만 닫히고, 그 아래 화면은 그대로 있어야 한다.
+      expect(tester.takeException(), isNull);
+      expect(find.text('열기'), findsOneWidget);
+      expect(result.closed, isTrue);
+      expect(result.video, isNull);
+    });
+
+    testWidgets('저장이 끝나면 찍은 영상을 돌려주며 닫힌다', (tester) async {
+      final recorder = FakeRecorder()..stopGate = Completer<void>();
+      final result = await _open(tester, recorder);
+
+      await _tapShutter(tester, recording: false);
+      await tester.pump(const Duration(seconds: 2));
+      await _tapShutter(tester, recording: true);
+      expect(result.closed, isFalse);
+
+      recorder.stopGate!.complete();
+      await settle(tester);
+
+      expect(result.closed, isTrue);
+      expect(result.video, isNotNull);
     });
   });
 

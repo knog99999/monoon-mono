@@ -10,13 +10,18 @@ class CameraVideoRecorder implements VideoRecorder {
   CameraController? _controller;
   int _index = 0;
 
+  /// 찍기 화면이 닫혀 더는 카메라를 쓰지 않는다.
+  bool _disposed = false;
+
   @override
   Future<void> initialize() async {
+    if (_disposed) return;
     try {
       _cameras = await availableCameras();
     } on Exception {
       throw const RecorderException(RecorderProblem.failed);
     }
+    if (_disposed) return;
     if (_cameras.isEmpty) {
       throw const RecorderException(RecorderProblem.noCamera);
     }
@@ -53,6 +58,13 @@ class CameraVideoRecorder implements VideoRecorder {
       throw const RecorderException(RecorderProblem.failed);
     }
 
+    // 카메라가 켜지는 사이에 찍기 화면이 닫혔으면, 방금 켠 카메라를 바로 끈다.
+    // 그러지 않으면 아무도 끄지 않는 카메라가 켜진 채로 남는다.
+    if (_disposed) {
+      await controller.dispose();
+      return;
+    }
+
     final previous = _controller;
     _controller = controller;
     await previous?.dispose();
@@ -63,7 +75,7 @@ class CameraVideoRecorder implements VideoRecorder {
 
   @override
   Future<void> switchCamera() async {
-    if (!canSwitchCamera) return;
+    if (_disposed || !canSwitchCamera) return;
     _index = (_index + 1) % _cameras.length;
     await _open();
   }
@@ -108,6 +120,7 @@ class CameraVideoRecorder implements VideoRecorder {
 
   @override
   Future<void> dispose() async {
+    _disposed = true;
     final controller = _controller;
     _controller = null;
     await controller?.dispose();

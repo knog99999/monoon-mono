@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:monoon/features/post/video_recorder.dart';
 
@@ -36,9 +38,14 @@ class FakeRecorder implements VideoRecorder {
   @override
   Future<void> start() async => started = true;
 
+  /// 값이 있으면 녹화를 멈출 때 이것이 끝날 때까지 기다린다.
+  /// 영상을 저장하는 데 시간이 걸리는 상황을 만들 때 쓴다.
+  Completer<void>? stopGate;
+
   @override
   Future<String> stop() async {
     stopped = true;
+    await stopGate?.future;
     return '/fake/video.mp4';
   }
 
