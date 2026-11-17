@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/features/video/like_controller.dart';
 import 'package:monoon/features/video/model/video_post.dart';
+import 'package:monoon/features/video/seen_videos.dart';
 import 'package:monoon/theme/accent.dart';
 import 'package:monoon/theme/app_theme.dart';
 
@@ -43,6 +44,7 @@ Future<LikeController> pumpScreen(
   Size size = const Size(390, 700),
   bool reduceMotion = false,
   LikeController? likes,
+  SeenVideos? seen,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -52,17 +54,20 @@ Future<LikeController> pumpScreen(
   addTearDown(controller.dispose);
 
   await tester.pumpWidget(
-    LikeScope(
-      controller: controller,
-      child: MaterialApp(
-        theme: buildAppTheme(AccentPreset.pink),
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(disableAnimations: reduceMotion),
-          child: child!,
+    SeenScope(
+      seen: seen ?? SeenVideos(),
+      child: LikeScope(
+        controller: controller,
+        child: MaterialApp(
+          theme: buildAppTheme(AccentPreset.pink),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(disableAnimations: reduceMotion),
+            child: child!,
+          ),
+          home: home,
         ),
-        home: home,
       ),
     ),
   );

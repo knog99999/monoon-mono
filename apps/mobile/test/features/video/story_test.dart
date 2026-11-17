@@ -28,8 +28,13 @@ void main() {
 
   int base(VideoPost video) => video.likes;
 
-  List<Story> stories() =>
-      storiesOfCell(cellVideos: cellVideos, recentBy: recentBy, likesOf: base);
+  List<Story> stories({bool Function(VideoPost)? isSeen}) => storiesOfCell(
+    cellVideos: cellVideos,
+    recentBy: recentBy,
+    likesOf: base,
+    now: testNow,
+    isSeen: isSeen,
+  );
 
   Story storyOf(String author) =>
       stories().singleWhere((story) => story.author == author);
@@ -65,6 +70,7 @@ void main() {
         cellVideos: cellVideos,
         recentBy: (id) => [...recentBy(id), if (id == viral.authorId) viral],
         likesOf: base,
+        now: testNow,
       ).singleWhere((story) => story.author == '수');
 
       expect(su.entry, suHot);
@@ -81,6 +87,7 @@ void main() {
         cellVideos: [a, b],
         recentBy: (_) => [a, b],
         likesOf: likes.likesOf,
+        now: testNow,
       );
 
       // 좋아요를 누른 영상(10+1)부터 보여준다.
@@ -92,6 +99,7 @@ void main() {
         cellVideos: cellVideos,
         recentBy: (_) => const [],
         likesOf: base,
+        now: testNow,
       ).singleWhere((story) => story.author == '수');
 
       expect(su.videos, [suDeer, suHot]);
@@ -126,6 +134,7 @@ void main() {
         cellVideos: videos,
         recentBy: (id) => videos.where((v) => v.authorId == id),
         likesOf: base,
+        now: testNow,
       );
 
       // 짝을 지으면 (가, 마) (나, 라) (다, 다) ...이고 이미 나온 사람은 건너뛴다.
@@ -155,6 +164,7 @@ void main() {
           if (id == suJustNowElsewhere.authorId) suJustNowElsewhere,
         ],
         likesOf: base,
+        now: testNow,
       );
 
       expect(result.first.author, '봄');
@@ -173,6 +183,7 @@ void main() {
         cellVideos: videos,
         recentBy: (id) => videos.where((v) => v.authorId == id),
         likesOf: likesOf,
+        now: testNow,
       ).map((s) => s.author).toList();
 
       expect(order(base), ['가', '나', '다']);
@@ -182,9 +193,112 @@ void main() {
 
     test('영상이 없는 칸은 빈 목록이다', () {
       expect(
-        storiesOfCell(cellVideos: const [], recentBy: recentBy, likesOf: base),
+        storiesOfCell(
+          cellVideos: const [],
+          recentBy: recentBy,
+          likesOf: base,
+          now: testNow,
+        ),
         isEmpty,
       );
+    });
+  });
+
+  group('안 본 사람 먼저', () {
+    test('이 칸의 영상을 다 본 사람은 안 본 사람 뒤로 간다', () {
+      // 아무것도 안 봤을 때의 순서: 봄, 수, 온
+      expect(stories().map((s) => s.author), ['봄', '수', '온']);
+
+      // '봄'의 영상을 보고 나면 '봄'이 맨 뒤로 간다.
+      final seen = {bom.id};
+      expect(stories(isSeen: (v) => seen.contains(v.id)).map((s) => s.author), [
+        '수',
+        '온',
+        '봄',
+      ]);
+    });
+
+    test('이 칸에 안 본 영상이 하나라도 남아 있으면 안 본 사람이다', () {
+      // '수'는 이 칸에 두 개를 올렸고 그중 하나만 봤다. '봄'의 영상은 다 봤다.
+      final seen = {suHot.id, bom.id};
+
+      final result = stories(isSeen: (v) => seen.contains(v.id));
+
+      // '수'는 아직 안 본 사람이라, 다 본 '봄'보다 앞에 나온다.
+      expect(result.map((s) => s.author), ['수', '온', '봄']);
+    });
+
+    test('안 본 영상이 남아 있으면 그중 좋아요가 가장 많은 영상부터 보여준다', () {
+      // 좋아요가 가장 많은 영상을 이미 봤으니, 남은 영상부터 보여준다.
+      final seen = {suHot.id};
+
+      final su = stories(
+        isSeen: (v) => seen.contains(v.id),
+      ).singleWhere((story) => story.author == '수');
+
+      expect(su.entry, suDeer);
+    });
+
+    test('다 본 사람은 좋아요가 가장 많은 영상부터 보여준다', () {
+      final seen = {suHot.id, suDeer.id};
+
+      final su = stories(
+        isSeen: (v) => seen.contains(v.id),
+      ).singleWhere((story) => story.author == '수');
+
+      expect(su.entry, suHot);
+    });
+
+    test('다른 칸의 영상을 안 봤다는 것만으로는 안 본 사람이 되지 않는다', () {
+      // '수'가 이 칸에 올린 두 개는 다 봤고, 다른 칸에 올린 영상은 안 봤다.
+      final seen = {suHot.id, suDeer.id};
+
+      final result = stories(isSeen: (v) => seen.contains(v.id));
+
+      expect(result.map((s) => s.author), ['봄', '온', '수']);
+    });
+
+    test('모두 다 봤으면 아무것도 안 봤을 때와 순서가 같다', () {
+      final result = stories(isSeen: (_) => true);
+
+      expect(result.map((s) => s.author), ['봄', '수', '온']);
+    });
+
+    test('다 본 사람끼리도 최근에 올린 사람과 뜨거운 사람을 번갈아 놓는다', () {
+      final seen = {bom.id, on.id, suHot.id, suDeer.id};
+      final fresh = testVideo('새 글', likes: 0, author: '새', minutesAgo: 1);
+
+      final result = storiesOfCell(
+        cellVideos: [...cellVideos, fresh],
+        recentBy: (id) => [...recentBy(id), if (id == fresh.authorId) fresh],
+        likesOf: base,
+        now: testNow,
+        isSeen: (v) => seen.contains(v.id),
+      );
+
+      // 안 본 '새'가 맨 앞이고, 다 본 세 사람은 원래의 순서를 지킨다.
+      expect(result.map((s) => s.author), ['새', '봄', '수', '온']);
+    });
+  });
+
+  group('뜨거운 정도', () {
+    test('오래된 인기 영상보다 방금 반응이 좋은 영상이 앞선다', () {
+      // 좋아요만 보면 '옛'이 훨씬 많지만, 20시간이 지났다.
+      final old = testVideo('옛', likes: 100, author: '옛', minutesAgo: 20 * 60);
+      final rising = testVideo('뜸', likes: 10, author: '뜸', minutesAgo: 10);
+      // 가장 최근에 올린 사람 자리를 차지할 영상. 좋아요가 없다.
+      final newest = testVideo('막', likes: 0, author: '막', minutesAgo: 1);
+      final videos = [old, rising, newest];
+
+      final result = storiesOfCell(
+        cellVideos: videos,
+        recentBy: (id) => videos.where((v) => v.authorId == id),
+        likesOf: base,
+        now: testNow,
+      );
+
+      // 가장 최근(막) 다음 자리는 가장 뜨거운 사람이다.
+      expect(result.map((s) => s.author), ['막', '뜸', '옛']);
     });
   });
 }

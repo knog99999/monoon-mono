@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../video/like_controller.dart';
 import '../video/model/story.dart';
+import '../video/seen_videos.dart';
 import '../video/video_viewer_page.dart';
 import 'model/map_cell.dart';
 import 'widgets/cell_tile.dart';
@@ -31,6 +32,8 @@ class MapPage extends StatelessWidget {
       cellVideos: cell.posts,
       recentBy: neighborhood.recentBy,
       likesOf: LikeScope.of(context).likesOf,
+      now: DateTime.now(),
+      isSeen: SeenScope.of(context).contains,
     );
     Navigator.of(context).push(
       MaterialPageRoute<void>(
