@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'features/video/like_controller.dart';
+import 'features/video/seen_videos.dart';
 import 'shell/home_shell.dart';
 import 'theme/accent.dart';
 import 'theme/app_theme.dart';
@@ -18,6 +19,7 @@ class MonoonApp extends StatefulWidget {
 class _MonoonAppState extends State<MonoonApp> {
   final _accent = ValueNotifier<AccentPreset>(AccentPreset.pink);
   final _likes = LikeController();
+  final _seen = SeenVideos();
 
   @override
   void dispose() {
@@ -28,18 +30,21 @@ class _MonoonAppState extends State<MonoonApp> {
 
   @override
   Widget build(BuildContext context) {
-    // 화면이 바뀌어도 좋아요가 유지되도록 모든 화면의 위쪽에 둔다.
-    return LikeScope(
-      controller: _likes,
-      child: ValueListenableBuilder<AccentPreset>(
-        valueListenable: _accent,
-        builder: (context, preset, _) => MaterialApp(
-          title: 'monoon',
-          debugShowCheckedModeBanner: false,
-          theme: buildAppTheme(preset),
-          home: HomeShell(
-            accent: preset,
-            onAccentChanged: (next) => _accent.value = next,
+    // 화면이 바뀌어도 좋아요와 본 영상이 유지되도록 모든 화면의 위쪽에 둔다.
+    return SeenScope(
+      seen: _seen,
+      child: LikeScope(
+        controller: _likes,
+        child: ValueListenableBuilder<AccentPreset>(
+          valueListenable: _accent,
+          builder: (context, preset, _) => MaterialApp(
+            title: 'monoon',
+            debugShowCheckedModeBanner: false,
+            theme: buildAppTheme(preset),
+            home: HomeShell(
+              accent: preset,
+              onAccentChanged: (next) => _accent.value = next,
+            ),
           ),
         ),
       ),

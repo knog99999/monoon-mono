@@ -75,6 +75,19 @@ List<VideoPost> sortVideos(
   return sorted;
 }
 
+/// 영상의 뜨거운 정도. 좋아요 수를 올린 지 지난 시간으로 나눈 값이다.
+///
+/// 같은 좋아요라도 오래된 영상일수록 낮다. 식의 정본은 `docs/function-spec/viewing.md`의 재생 순서다.
+///
+/// - 좋아요에 1을 더해서, 좋아요가 없는 새 영상도 시간에 따라 순서가 정해지게 한다.
+/// - 지난 시간에 2를 더해서, 방금 올라온 영상의 값이 지나치게 커지지 않게 한다.
+double hotScore(VideoPost video, {required int likes, required DateTime now}) {
+  final age = now.difference(video.postedAt);
+  // 시계가 어긋나 올린 시각이 지금보다 뒤여도 값이 튀지 않게 0 아래로는 내리지 않는다.
+  final hours = age.isNegative ? 0.0 : age.inSeconds / 3600;
+  return (likes + 1) / (hours + 2);
+}
+
 /// 올린 지 얼마나 됐는지를 짧은 말로 바꾼다.
 String formatAge(DateTime postedAt, {required DateTime now}) {
   final age = now.difference(postedAt);

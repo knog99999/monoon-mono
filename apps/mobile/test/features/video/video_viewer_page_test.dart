@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/features/video/model/story.dart';
+import 'package:monoon/features/video/seen_videos.dart';
 import 'package:monoon/features/video/video_viewer_page.dart';
 import 'package:monoon/theme/accent.dart';
 
@@ -338,6 +339,65 @@ void main() {
       await _watchToEnd(tester);
 
       expect(find.text('사슴 봤어요'), findsOneWidget);
+    });
+  });
+
+  group('본 영상 기록', () {
+    testWidgets('재생이 시작된 영상을 본 것으로 기록한다', (tester) async {
+      final seen = SeenVideos();
+      await pumpScreen(tester, _viewer(), seen: seen);
+
+      expect(seen.contains(_suHot), isTrue);
+      // 아직 재생하지 않은 영상은 기록하지 않는다.
+      expect(seen.contains(_suLate), isFalse);
+      expect(seen.contains(_suElsewhere), isFalse);
+      expect(seen.contains(_onVideo), isFalse);
+    });
+
+    testWidgets('눌러서 넘긴 영상도 기록한다', (tester) async {
+      final seen = SeenVideos();
+      await pumpScreen(tester, _viewer(), seen: seen);
+
+      await _tapSide(tester, right: true);
+
+      expect(seen.contains(_suLate), isTrue);
+    });
+
+    testWidgets('이어 재생으로 넘어간 영상도 기록한다', (tester) async {
+      final seen = SeenVideos();
+      await pumpScreen(tester, _viewer(), seen: seen);
+
+      await _watchToEnd(tester);
+
+      expect(seen.contains(_suLate), isTrue);
+    });
+
+    testWidgets('다른 사람으로 넘기면 그 사람의 영상을 기록한다', (tester) async {
+      final seen = SeenVideos();
+      await pumpScreen(tester, _viewer(), seen: seen);
+
+      await _swipe(tester, toNext: true);
+
+      expect(seen.contains(_onVideo), isTrue);
+      expect(seen.contains(_taeVideo), isFalse);
+    });
+
+    testWidgets('넘기다가 일부만 보인 영상은 기록하지 않는다', (tester) async {
+      final seen = SeenVideos();
+      await pumpScreen(tester, _viewer(), seen: seen);
+
+      // 다음 사람의 화면을 조금만 끌어올렸다가 놓아서 제자리로 돌아온다.
+      final gesture = await tester.startGesture(const Offset(195, 500));
+      await gesture.moveBy(const Offset(0, -30));
+      await gesture.moveBy(const Offset(0, -90));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await gesture.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 800));
+
+      expect(find.text('수님'), findsOneWidget);
+      expect(seen.contains(_onVideo), isFalse);
     });
   });
 

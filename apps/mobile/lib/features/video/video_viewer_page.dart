@@ -5,6 +5,7 @@ import '../../theme/accent.dart';
 import 'like_controller.dart';
 import 'model/story.dart';
 import 'model/video_post.dart';
+import 'seen_videos.dart';
 import 'video_placeholder.dart';
 
 /// 영상을 세로 전체 화면으로 본다. 지도에서 칸을 누르면 바로 열린다.
@@ -234,7 +235,10 @@ class _StoryPageState extends State<_StoryPage>
     super.dispose();
   }
 
+  /// 지금 영상을 처음부터 재생한다. 보고 있는 화면에서만 부른다.
   void _play() {
+    // 재생이 시작된 영상은 본 것으로 친다. 넘기다가 일부만 보인 영상은 재생되지 않으므로 치지 않는다.
+    SeenScope.of(context).add(_video);
     _playback
       ..duration = _video.length
       ..forward(from: 0);

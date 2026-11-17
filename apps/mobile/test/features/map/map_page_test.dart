@@ -80,6 +80,36 @@ void main() {
     expect(find.text('7시 한강 러닝 같이 하실 분'), findsOneWidget);
   });
 
+  testWidgets('칸을 다시 열면 이미 본 영상은 뒤로 가고 안 본 영상부터 나온다', (tester) async {
+    await _pumpMap(tester);
+
+    Future<void> openHangang() async {
+      await tester.tapAt(layout.centerOf(HexOffset.southEast));
+      await settle(tester);
+    }
+
+    Future<void> close() async {
+      await tester.tap(find.byTooltip('지도로 돌아가기'));
+      await settle(tester);
+    }
+
+    // 처음 열면 가장 최근에 올린 'J'의, 좋아요가 가장 많은 영상이 나온다.
+    await openHangang();
+    expect(find.text('7시 한강 러닝 같이 하실 분'), findsOneWidget);
+    await close();
+
+    // 다시 열면 'J'가 이 칸에 올린 영상 가운데 아직 안 본 영상이 나온다.
+    await openHangang();
+    expect(find.text('J님'), findsOneWidget);
+    expect(find.text('러닝 끝나고 스트레칭 중'), findsOneWidget);
+    await close();
+
+    // 'J'의 영상을 다 봤으니, 이제 안 본 사람 가운데 가장 최근에 올린 '태'가 나온다.
+    await openHangang();
+    expect(find.text('태님'), findsOneWidget);
+    expect(find.text('노을 지금 미쳤어요'), findsOneWidget);
+  });
+
   testWidgets('누른 곳은 사각형이 아니라 육각형 모양으로 판정한다', (tester) async {
     await _pumpMap(tester);
 
