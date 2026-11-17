@@ -15,6 +15,7 @@ class VideoPost {
     required this.cellId,
     required this.areaName,
     this.length = const Duration(seconds: 5),
+    this.filePath,
   });
 
   final String id;
@@ -41,6 +42,9 @@ class VideoPost {
 
   /// 영상 길이. 최대 5초다.
   final Duration length;
+
+  /// 기기에 저장된 영상 파일의 경로. 내가 이 기기에서 방금 찍어 올린 영상에만 있다.
+  final String? filePath;
 }
 
 /// 영상을 줄 세우는 기준.

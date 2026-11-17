@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../features/map/data/sample_neighborhood.dart';
 import '../features/map/map_page.dart';
+import '../features/map/neighborhood_store.dart';
 import '../features/me/me_page.dart';
 import '../features/placeholder_page.dart';
+import '../features/post/compose_page.dart';
+import '../features/post/record_page.dart';
+import '../features/post/recorded_video_preview.dart';
+import '../features/post/video_recorder.dart';
 import '../theme/accent.dart';
 import 'monoon_tab_bar.dart';
 
@@ -15,10 +19,22 @@ class HomeShell extends StatefulWidget {
     super.key,
     required this.accent,
     required this.onAccentChanged,
+    required this.store,
+    required this.recorderFactory,
+    this.previewBuilder,
   });
 
   final AccentPreset accent;
   final ValueChanged<AccentPreset> onAccentChanged;
+
+  /// 지도에 보여줄 동네. 영상을 올리면 여기에 더해진다.
+  final NeighborhoodStore store;
+
+  /// 영상을 찍을 장치를 만든다.
+  final VideoRecorderFactory recorderFactory;
+
+  /// 찍은 영상을 미리 보여줄 위젯. 주지 않으면 영상을 반복 재생한다.
+  final RecordedVideoPreviewBuilder? previewBuilder;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -27,19 +43,54 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   MonoonTab _tab = MonoonTab.map;
 
-  void _openCamera() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        fullscreenDialog: true,
-        builder: (_) => const Scaffold(
-          appBar: _CloseBar(),
-          body: PlaceholderPage(
-            title: '찍기',
-            description: '최대 5초 영상을 찍는 화면이 들어올 자리예요.',
+  /// 영상을 찍고, 설명을 쓰고, 내 칸에 올린다.
+  ///
+  /// 설명을 쓰는 화면에서 뒤로 가면 다시 찍는다. 찍는 화면을 닫으면 그만둔다.
+  Future<void> _recordAndPost() async {
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final cellName = widget.store.myCell.name;
+
+    while (true) {
+      final video = await navigator.push<RecordedVideo>(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => RecordPage(
+            recorderFactory: widget.recorderFactory,
+            cellName: cellName,
           ),
         ),
-      ),
-    );
+      );
+      if (video == null) return;
+
+      final caption = await navigator.push<String>(
+        MaterialPageRoute(
+          builder: (_) => ComposePage(
+            video: video,
+            cellName: cellName,
+            previewBuilder: widget.previewBuilder,
+          ),
+        ),
+      );
+      if (caption == null) continue;
+
+      widget.store.addMyVideo(
+        filePath: video.path,
+        length: video.length,
+        caption: caption,
+      );
+      if (!mounted) return;
+      // 올린 영상이 내 칸에서 떠오르는 것을 볼 수 있게 지도로 돌아간다.
+      setState(() => _tab = MonoonTab.map);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('$cellName 칸에 올라갔어요'),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+      return;
+    }
   }
 
   @override
@@ -53,7 +104,11 @@ class _HomeShellState extends State<HomeShell> {
             // 다른 탭을 보는 동안에는 지도의 움직임을 멈춘다.
             TickerMode(
               enabled: _tab == MonoonTab.map,
-              child: MapPage(neighborhood: sampleNeighborhood),
+              child: ListenableBuilder(
+                listenable: widget.store,
+                builder: (context, _) =>
+                    MapPage(neighborhood: widget.store.neighborhood),
+              ),
             ),
             const PlaceholderPage(
               title: '이웃',
@@ -73,25 +128,7 @@ class _HomeShellState extends State<HomeShell> {
       bottomNavigationBar: MonoonTabBar(
         current: _tab,
         onSelected: (tab) => setState(() => _tab = tab),
-        onShutter: _openCamera,
-      ),
-    );
-  }
-}
-
-class _CloseBar extends StatelessWidget implements PreferredSizeWidget {
-  const _CloseBar();
-
-  @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
-
-  @override
-  Widget build(BuildContext context) {
-    return AppBar(
-      leading: IconButton(
-        icon: const Icon(Icons.close),
-        tooltip: '닫기',
-        onPressed: () => Navigator.of(context).pop(),
+        onShutter: _recordAndPost,
       ),
     );
   }

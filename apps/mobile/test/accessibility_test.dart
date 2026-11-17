@@ -5,6 +5,8 @@ import 'package:monoon/features/video/video_viewer_page.dart';
 import 'package:monoon/shell/monoon_tab_bar.dart';
 import 'package:monoon/theme/accent.dart';
 
+import 'support/fake_recorder.dart';
+
 /// 화면 전환이 끝날 만큼 시간을 보낸다.
 ///
 /// 지도에는 끝나지 않는 움직임이 있어서 pumpAndSettle을 쓸 수 없다.
@@ -28,10 +30,16 @@ Color _shutterBorderColor(WidgetTester tester) {
 
 /// 화면 낭독(VoiceOver, TalkBack)은 화면을 누르는 대신 접근성 노드의 동작을 실행한다.
 /// 그래서 이름만 읽히고 동작이 연결되지 않은 버튼은 쓸 수 없다.
+/// 카메라와 영상 재생 장치 없이 앱 전체를 띄운다.
+Widget _app() => const MonoonApp(
+  recorderFactory: FakeRecorder.new,
+  previewBuilder: fakeVideoPreview,
+);
+
 void main() {
   testWidgets('하단 탭은 화면 낭독으로 고를 수 있다', (tester) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(const MonoonApp());
+    await tester.pumpWidget(_app());
 
     for (final tab in MonoonTab.values) {
       expect(
@@ -50,18 +58,18 @@ void main() {
 
   testWidgets('셔터는 화면 낭독으로 누를 수 있다', (tester) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(const MonoonApp());
+    await tester.pumpWidget(_app());
 
     tester.semantics.tap(find.semantics.byLabel('영상 찍기'));
     await _settle(tester);
-    expect(find.textContaining('최대 5초 영상을 찍는 화면'), findsOneWidget);
+    expect(find.text('눌러서 찍기 · 최대 5초'), findsOneWidget);
 
     handle.dispose();
   });
 
   testWidgets('강조 색은 화면 낭독으로 고를 수 있다', (tester) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(const MonoonApp());
+    await tester.pumpWidget(_app());
 
     tester.semantics.tap(find.semantics.byLabel('나'));
     await _settle(tester);
@@ -75,7 +83,7 @@ void main() {
 
   testWidgets('지도의 칸은 화면 낭독으로 열 수 있다', (tester) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(const MonoonApp());
+    await tester.pumpWidget(_app());
 
     tester.semantics.tap(find.semantics.byLabel('서울숲 칸, 영상 128개'));
     await _settle(tester);
