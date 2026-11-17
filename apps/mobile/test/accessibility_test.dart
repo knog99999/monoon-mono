@@ -5,6 +5,7 @@ import 'package:monoon/features/video/video_viewer_page.dart';
 import 'package:monoon/shell/monoon_tab_bar.dart';
 import 'package:monoon/theme/accent.dart';
 
+import 'support/fake_playback.dart';
 import 'support/fake_recorder.dart';
 
 /// 화면 전환이 끝날 만큼 시간을 보낸다.
@@ -31,9 +32,10 @@ Color _shutterBorderColor(WidgetTester tester) {
 /// 화면 낭독(VoiceOver, TalkBack)은 화면을 누르는 대신 접근성 노드의 동작을 실행한다.
 /// 그래서 이름만 읽히고 동작이 연결되지 않은 버튼은 쓸 수 없다.
 /// 카메라와 영상 재생 장치 없이 앱 전체를 띄운다.
-Widget _app() => const MonoonApp(
+Widget _app({FakePlaybacks? playbacks}) => MonoonApp(
   recorderFactory: FakeRecorder.new,
   previewBuilder: fakeVideoPreview,
+  playbackFactory: (playbacks ?? FakePlaybacks()).call,
 );
 
 void main() {

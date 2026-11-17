@@ -3,8 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/features/video/like_controller.dart';
 import 'package:monoon/features/video/model/video_post.dart';
 import 'package:monoon/features/video/seen_videos.dart';
+import 'package:monoon/features/video/video_playback.dart';
 import 'package:monoon/theme/accent.dart';
 import 'package:monoon/theme/app_theme.dart';
+
+import 'fake_playback.dart';
 
 /// 테스트에서 시각을 고정할 때 쓰는 기준 시각.
 final testNow = DateTime(2026, 11, 17, 18);
@@ -24,6 +27,8 @@ VideoPost testVideo(
   int minutesAgo = 10,
   String cellId = testCellId,
   String areaName = '성수1가',
+  Duration length = const Duration(seconds: 5),
+  String? filePath,
 }) => VideoPost(
   id: 'test-video-${_nextId++}',
   authorId: 'user-$author',
@@ -33,6 +38,8 @@ VideoPost testVideo(
   likes: likes,
   cellId: cellId,
   areaName: areaName,
+  length: length,
+  filePath: filePath,
 );
 
 /// 화면 하나를 앱과 같은 테마와 좋아요 상태 아래에 띄운다.
@@ -45,6 +52,7 @@ Future<LikeController> pumpScreen(
   bool reduceMotion = false,
   LikeController? likes,
   SeenVideos? seen,
+  VideoPlaybackFactory? playbackFactory,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -54,19 +62,23 @@ Future<LikeController> pumpScreen(
   addTearDown(controller.dispose);
 
   await tester.pumpWidget(
-    SeenScope(
-      seen: seen ?? SeenVideos(),
-      child: LikeScope(
-        controller: controller,
-        child: MaterialApp(
-          theme: buildAppTheme(AccentPreset.pink),
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(disableAnimations: reduceMotion),
-            child: child!,
+    VideoPlaybackScope(
+      // 테스트에는 영상 재생 장치가 없으니 따로 주지 않아도 가짜를 쓴다.
+      factory: playbackFactory ?? FakePlaybacks().call,
+      child: SeenScope(
+        seen: seen ?? SeenVideos(),
+        child: LikeScope(
+          controller: controller,
+          child: MaterialApp(
+            theme: buildAppTheme(AccentPreset.pink),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(disableAnimations: reduceMotion),
+              child: child!,
+            ),
+            home: home,
           ),
-          home: home,
         ),
       ),
     ),

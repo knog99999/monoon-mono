@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -7,6 +9,7 @@ import 'model/story.dart';
 import 'model/video_post.dart';
 import 'seen_videos.dart';
 import 'video_placeholder.dart';
+import 'video_playback.dart';
 
 /// 영상을 세로 전체 화면으로 본다. 지도에서 칸을 누르면 바로 열린다.
 ///
@@ -194,7 +197,11 @@ class _StoryPage extends StatefulWidget {
 
 class _StoryPageState extends State<_StoryPage>
     with SingleTickerProviderStateMixin {
-  /// 영상의 재생 위치. 실제 재생을 붙이면 플레이어의 재생 위치로 바꾼다.
+  /// 영상의 재생 위치. 진행 막대를 채우고, 끝나면 다음 영상으로 넘긴다.
+  ///
+  /// 파일이 있는 영상은 재생 장치가 준비된 순간에 영상의 실제 길이로 맞춰 함께 시작한다.
+  /// 기기에 있는 파일이라 재생이 중간에 멈칫하지 않는다고 보고 시계로 잰다.
+  /// 서버에서 받아 재생하게 되면 재생 장치가 알려주는 위치로 바꿔야 한다.
   ///
   /// 꾸밈용 움직임이 아니라 영상의 길이를 재는 시계다. 기기에서 움직임 줄이기를 켜면
   /// 보통의 움직임은 시간이 짧아지는데, 그러면 영상이 5초를 채우지 못하고 넘어간다.
@@ -205,6 +212,22 @@ class _StoryPageState extends State<_StoryPage>
   )..addStatusListener(_onPlaybackStatus);
 
   late int _index = widget.story.entryIndex;
+
+  /// 지금 영상의 재생 장치. 파일이 있는 영상을 보고 있을 때만 있다.
+  VideoPlayback? _player;
+
+  /// [_player]가 준비를 마쳐 화면에 보여줄 수 있는지.
+  bool _playerReady = false;
+
+  /// [_player]가 재생하는 영상.
+  String? _playerVideoId;
+
+  /// [_player]가 알려준 영상의 실제 길이.
+  Duration _playerLength = Duration.zero;
+
+  /// 재생을 새로 시작할 때마다 늘린다. 준비를 기다리는 사이에 다른 영상으로
+  /// 넘어갔는지 알아내는 데 쓴다.
+  int _request = 0;
 
   List<VideoPost> get _videos => widget.story.videos;
   VideoPost get _video => _videos[_index];
@@ -225,23 +248,103 @@ class _StoryPageState extends State<_StoryPage>
       _index = widget.story.entryIndex;
       _play();
     } else {
-      _playback.reset();
+      _stop();
     }
   }
 
   @override
   void dispose() {
+    _request++;
+    _releasePlayer();
     _playback.dispose();
     super.dispose();
   }
 
   /// 지금 영상을 처음부터 재생한다. 보고 있는 화면에서만 부른다.
   void _play() {
+    final video = _video;
+    final request = ++_request;
+    final filePath = video.filePath;
+
+    // 파일이 없는 영상은 색 배경만 보여주고 영상 길이만큼 시간을 보낸다.
+    if (filePath == null) {
+      _releasePlayer();
+      _startClock(video.length);
+      return;
+    }
+
+    // 같은 영상을 다시 재생할 때는 준비된 재생 장치를 그대로 쓴다.
+    final player = _player;
+    if (player != null && _playerReady && _playerVideoId == video.id) {
+      unawaited(player.playFromStart());
+      _startClock(_playerLength);
+      return;
+    }
+
+    _releasePlayer();
+    // 영상이 준비될 때까지 진행 막대를 비워 둔다.
+    _playback.reset();
+    unawaited(_prepare(video, filePath, request));
+  }
+
+  /// 재생 장치를 준비하고, 준비되면 영상과 시계를 함께 시작한다.
+  Future<void> _prepare(VideoPost video, String filePath, int request) async {
+    final player = VideoPlaybackScope.of(context)(filePath);
+    _player = player;
+    _playerVideoId = video.id;
+
+    Duration? length;
+    try {
+      length = await player.prepare();
+    } on VideoPlaybackException {
+      length = null;
+    }
+
+    // 기다리는 사이에 다른 영상으로 넘어갔거나 화면이 닫혔다.
+    // 그때 이 재생 장치는 이미 껐으므로 여기서는 아무것도 하지 않는다.
+    if (!mounted || request != _request) return;
+
+    if (length == null) {
+      // 불러오지 못했으면 색 배경을 그대로 두고 영상 길이만큼 시간을 보낸다.
+      _releasePlayer();
+      _startClock(video.length);
+      return;
+    }
+
+    // 길이를 알 수 없는 영상은 올릴 때 잰 길이를 쓴다.
+    final playerLength = length > Duration.zero ? length : video.length;
+    setState(() {
+      _playerReady = true;
+      _playerLength = playerLength;
+    });
+    unawaited(player.playFromStart());
+    _startClock(_playerLength);
+  }
+
+  /// 재생 위치를 재는 시계를 처음부터 돌린다.
+  void _startClock(Duration length) {
     // 재생이 시작된 영상은 본 것으로 친다. 넘기다가 일부만 보인 영상은 재생되지 않으므로 치지 않는다.
     SeenScope.of(context).add(_video);
     _playback
-      ..duration = _video.length
+      ..duration = length
       ..forward(from: 0);
+  }
+
+  /// 재생을 멈춘다. 다른 사람으로 넘어가 이 화면을 보고 있지 않을 때 부른다.
+  void _stop() {
+    _request++;
+    _releasePlayer();
+    _playback.reset();
+  }
+
+  /// 쓰던 재생 장치를 끈다. 준비하는 도중이어도 끈다.
+  void _releasePlayer() {
+    final player = _player;
+    if (player == null) return;
+    _player = null;
+    _playerReady = false;
+    _playerVideoId = null;
+    unawaited(player.dispose());
   }
 
   void _onPlaybackStatus(AnimationStatus status) {
@@ -270,11 +373,22 @@ class _StoryPageState extends State<_StoryPage>
   Widget build(BuildContext context) {
     final video = _video;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final player = _playerReady && _playerVideoId == video.id ? _player : null;
 
     return Stack(
       fit: StackFit.expand,
       children: [
-        VideoPlaceholder(key: ValueKey(video.id), video: video),
+        // 영상을 불러오는 동안, 그리고 파일이 없는 영상에서 보이는 배경.
+        VideoPlaceholder(
+          key: ValueKey(video.id),
+          video: video,
+          showIcon: video.filePath == null,
+        ),
+        if (player != null)
+          KeyedSubtree(
+            key: ValueKey('playback-${video.id}'),
+            child: player.buildView(context),
+          ),
         if (_hasMany)
           Row(
             children: [
