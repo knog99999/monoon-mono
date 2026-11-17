@@ -1,6 +1,6 @@
 # docs
 
-제품이 어떻게 동작해야 하는지를 정하는 문서를 둔다.
+제품이 어떻게 동작해야 하는지와, 그것을 어떤 구조로 만드는지를 정하는 문서를 둔다.
 제품 동작이 바뀌면 여기 문서를 먼저 고치고 구현한다.
 
 | 경로 | 담는 내용 |
@@ -8,6 +8,7 @@
 | `domain/` | 핵심 개념과 용어. 칸, 영상, 이웃, 장소 태그 등 |
 | `function-spec/` | 기능 명세. 화면별 동작과 규칙 |
 | `ui-design/` | 화면 흐름과 디자인 원칙 |
+| `architecture/` | 시스템 구성과 코드 구조 |
 | `constraints/` | 제약과 아직 결정되지 않은 사항 |
 | `references/` | 법규, 외부 서비스 등 참고 자료 |
 
@@ -20,6 +21,8 @@
 3. [화면 구성과 흐름](./ui-design/screens.md)
 4. [디자인 원칙](./ui-design/principles.md)
 5. [미결정 사항](./constraints/open-questions.md)
+
+코드를 고치기 전에는 [아키텍처](./architecture/README.md)를 읽는다.
 
 ## 문서 목록
 
@@ -34,6 +37,9 @@
 | [function-spec/safety.md](./function-spec/safety.md) | 위치 보호, 신고와 차단, 남아 있는 위험 |
 | [ui-design/principles.md](./ui-design/principles.md) | 디자인 원칙, 강조 색 |
 | [ui-design/screens.md](./ui-design/screens.md) | 탭 구성과 화면 흐름 |
+| [architecture/README.md](./architecture/README.md) | 시스템 구성, 기술 결정, 진행 순서 |
+| [architecture/mobile.md](./architecture/mobile.md) | 모바일 앱의 레이어와 의존 규칙 |
+| [architecture/server.md](./architecture/server.md) | Supabase의 쓰임, 서버가 지키는 규칙 |
 | [constraints/open-questions.md](./constraints/open-questions.md) | 미결정 사항 |
 | [references/legal.md](./references/legal.md) | 위치정보법 등 법규 메모 |
 | [references/naming.md](./references/naming.md) | 서비스명 스토어·상표 조사 |
