@@ -80,6 +80,8 @@ features/map/
   providers/     이 기능이 필요로 하는 유스케이스 선언
 ```
 
+카메라나 영상 재생처럼 위젯을 돌려주는 기기 장치는 그 기능 안에 장치 이름의 폴더를 두고 넣는다(`features/posting/recorder/`, `features/viewing/playback/`). 이유는 아래 "기기 기능"에 있다.
+
 ## 의존 방향
 
 ```text
@@ -220,45 +222,34 @@ Supabase나 기기의 오류
 
 `test/architecture_test.dart`는 `lib/`의 모든 파일에서 import를 읽어 위의 두 표(레이어, 바깥 패키지)와 맞는지 본다.
 
-- 레이어를 넘는 import는 `package:monoon/...`으로 쓴다. 상대 경로는 같은 폴더 안에서만 쓴다.
+- `lib/` 안의 import는 모두 `package:monoon/...`으로 쓴다. 상대 경로는 쓰지 않는다. 정적 검사(`always_use_package_imports`)도 같은 것을 본다.
+- `lib/` 바로 아래에는 `main.dart`만 둔다. 레이어 폴더 밖의 파일은 위반이다.
+- 검사가 실제로 잡아내는지는 같은 파일의 "검사가 잡아내는 것" 테스트가 확인한다.
 - 옮기는 동안 남는 위반은 테스트 안의 "알려진 위반" 목록에 적는다. 목록에 없는 위반이 생기면 실패한다.
 - 목록에 있는데 더는 위반이 아닌 항목이 있어도 실패한다. 그래서 목록은 줄어들기만 한다.
 - 옮기기가 끝나면 목록은 비어 있어야 한다.
-
-## 지금 코드가 갈 자리
-
-| 지금 | 갈 자리 | 비고 |
-| --- | --- | --- |
-| `app.dart` | `app/app.dart` | |
-| `shell/` | `app/shell/` | 찍고 올리는 흐름은 `features/posting`으로 옮긴다 |
-| `theme/` | `designsystem/theme/` | |
-| `platform/orientation.dart` | `core/platform/` | |
-| `features/placeholder_page.dart` | `app/shell/` | 탭의 자리 표시 |
-| `features/video/model/video_post.dart`, `story.dart` | `domain/entities/` | 재생 순서와 뜨거운 정도 계산은 `domain/usecases/`로. 시간 표시 문구는 `core/utils/`로 |
-| `features/map/model/map_cell.dart` | `domain/entities/` | |
-| `features/map/widgets/hex_geometry.dart` | 칸의 자리(`HexOffset`)는 `domain/entities/`, 그리는 계산은 `features/map/widgets/` | 엔티티가 위젯 코드를 부르지 않게 둘로 나눈다 |
-| `features/location/my_place.dart` | `domain/entities/`, `domain/repositories/`, `domain/failures/` | |
-| `features/location/device_place_locator.dart` | `data/device/` | |
-| `features/location/location_gate.dart` | `features/location/` | 화면과 ViewModel로 나눈다 |
-| `features/map/neighborhood_store.dart` | `domain/repositories/`(계약), `data/sample/`(구현), `features/map/viewmodels/` | 셋으로 나눈다 |
-| `features/map/data/sample_neighborhood.dart` | `data/sample/` | |
-| `features/video/like_controller.dart` | `domain/repositories/`, `domain/usecases/`, `data/sample/` | `LikeScope`는 provider가 된다 |
-| `features/video/seen_videos.dart` | `domain/repositories/`, `data/` | `SeenScope`는 provider가 된다 |
-| `features/video/` 나머지 | `features/viewing/` | `VideoPlaybackScope`는 provider가 된다 |
-| `features/post/` | `features/posting/` | 영상 길이 제한(5초, 1초)은 `domain/`으로 |
-| `features/map/` 나머지 | `features/map/` | |
-| `features/me/` | `features/me/` | |
 
 ## 옮기는 순서
 
 동작은 바꾸지 않는다. 각 단계가 끝날 때마다 테스트와 정적 검사가 통과해야 한다.
 
-### 1단계: 폴더
+### 1단계: 폴더 (끝남)
 
-1. 파일을 새 폴더로 옮기고 이름을 맞춘다(`video` → `viewing`, `post` → `posting`). 엔티티는 `domain/entities`로 옮긴다.
-2. 레이어를 넘는 import를 `package:monoon/...`으로 바꾼다.
-3. `test/architecture_test.dart`를 넣는다. 이때 남는 위반(지도가 영상 화면을 직접 여는 것 등)은 "알려진 위반"에 적는다.
-4. `apps/mobile/README.md`의 폴더 표를 고치고, 이 문서를 가리키는 `apps/mobile/AGENTS.md`를 만든다.
+파일을 레이어 폴더로 옮기고, 엔티티를 `domain`으로 나누고, import 검사를 넣었다.
+아직 제자리가 아닌 것은 아래와 같고, 2단계에서 옮긴다.
+
+| 지금 있는 곳 | 갈 자리 | 비고 |
+| --- | --- | --- |
+| `features/map/viewmodels/neighborhood_store.dart` | `domain/repositories/`(계약), `data/sample/`(구현), `features/map/viewmodels/` | 셋으로 나눈다 |
+| `features/viewing/viewmodels/like_controller.dart` | `domain/repositories/`, `domain/usecases/`, `data/sample/` | `LikeScope`는 provider가 된다 |
+| `features/viewing/viewmodels/seen_videos.dart` | `domain/repositories/`, `data/` | `SeenScope`는 provider가 된다 |
+| `features/viewing/playback/`의 `VideoPlaybackScope` | provider | |
+| `features/location/screens/location_gate.dart` | 화면과 ViewModel, 그리고 가드 | |
+| `app/shell/home_shell.dart`의 찍고 올리는 흐름 | `features/posting/` | |
+| `domain/entities/`의 재생 순서와 뜨거운 정도 계산 | `domain/usecases/` | |
+| `domain/failures/locate_failure.dart`의 `LocateException` | `Failure`의 한 종류 | |
+
+"알려진 위반"에는 지도가 영상 화면과 좋아요, 본 영상 기록을 직접 부르는 다섯 곳이 남아 있다.
 
 ### 2단계: 주입과 계약
 
