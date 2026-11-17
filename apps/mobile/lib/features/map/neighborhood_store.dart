@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../location/my_place.dart';
 import '../video/model/video_post.dart';
 import 'model/map_cell.dart';
 import 'widgets/hex_geometry.dart';
@@ -33,6 +34,13 @@ class NeighborhoodStore extends ChangeNotifier {
   /// 내가 지금 있는 칸. 영상을 올리면 여기에 올라간다.
   MapCell get myCell => _neighborhood.cells[HexOffset.center]!;
 
+  /// 내가 지금 있는 곳. 영상을 찍는 순간에 이것을 적어 두었다가 올릴 때 넘긴다.
+  MyPlace get myPlace => MyPlace(
+    cellId: myCell.id,
+    cellName: myCell.name,
+    areaName: _base.areaName,
+  );
+
   /// 내가 있는 칸이 바뀌어 새로 받아 온 동네로 바꾼다.
   ///
   /// 이전 칸에서 올린 내 영상은 그 칸의 영상으로 남는다. 새 동네의 내 칸에는
@@ -43,8 +51,11 @@ class NeighborhoodStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 방금 찍은 영상을 내 칸에 올린다.
+  /// 찍은 영상을 찍은 곳([place])의 칸에 올린다.
+  ///
+  /// 찍은 뒤에 내 칸이 바뀌었으면 지금 보이는 내 칸에는 들어가지 않는다.
   VideoPost addMyVideo({
+    required MyPlace place,
     required String filePath,
     required Duration length,
     required String caption,
@@ -57,8 +68,8 @@ class NeighborhoodStore extends ChangeNotifier {
       caption: caption,
       postedAt: now ?? DateTime.now(),
       likes: 0,
-      cellId: myCell.id,
-      areaName: _base.areaName,
+      cellId: place.cellId,
+      areaName: place.areaName,
       length: length,
       filePath: filePath,
     );

@@ -31,6 +31,7 @@ void main() {
     addTearDown(store.dispose);
 
     final video = store.addMyVideo(
+      place: store.myPlace,
       filePath: '/fake/video.mp4',
       length: const Duration(milliseconds: 3200),
       caption: '방금 찍은 영상',
@@ -47,6 +48,7 @@ void main() {
     addTearDown(store.dispose);
 
     final video = store.addMyVideo(
+      place: store.myPlace,
       filePath: '/fake/video.mp4',
       length: const Duration(milliseconds: 3200),
       caption: '',
@@ -72,6 +74,7 @@ void main() {
       for (var i = 0; i < 3; i++)
         store
             .addMyVideo(
+              place: store.myPlace,
               filePath: '/fake/$i.mp4',
               length: Duration.zero,
               caption: '',
@@ -89,6 +92,7 @@ void main() {
     final before = store.neighborhood.cells[HexOffset.northWest];
 
     store.addMyVideo(
+      place: store.myPlace,
       filePath: '/fake/video.mp4',
       length: Duration.zero,
       caption: '',
@@ -103,6 +107,7 @@ void main() {
     addTearDown(store.dispose);
 
     store.addMyVideo(
+      place: store.myPlace,
       filePath: '/fake/video.mp4',
       length: Duration.zero,
       caption: '',
@@ -119,6 +124,7 @@ void main() {
     store.addListener(() => notified++);
 
     store.addMyVideo(
+      place: store.myPlace,
       filePath: '/fake/video.mp4',
       length: Duration.zero,
       caption: '',
@@ -158,6 +164,7 @@ void main() {
       final store = NeighborhoodStore(_neighborhood());
       addTearDown(store.dispose);
       final before = store.addMyVideo(
+        place: store.myPlace,
         filePath: '/a.mp4',
         length: Duration.zero,
         caption: '성수에서',
@@ -176,6 +183,7 @@ void main() {
       final store = NeighborhoodStore(_neighborhood());
       addTearDown(store.dispose);
       final before = store.addMyVideo(
+        place: store.myPlace,
         filePath: '/a.mp4',
         length: Duration.zero,
         caption: '성수에서',
@@ -183,6 +191,7 @@ void main() {
 
       store.show(elsewhere());
       final after = store.addMyVideo(
+        place: store.myPlace,
         filePath: '/b.mp4',
         length: Duration.zero,
         caption: '판교에서',
@@ -198,10 +207,50 @@ void main() {
       );
     });
 
+    test('찍은 뒤에 칸이 바뀌어도, 영상은 찍은 칸의 영상으로 올라간다', () {
+      final store = NeighborhoodStore(_neighborhood());
+      addTearDown(store.dispose);
+
+      // 성수에서 찍고, 올리기 전에 판교로 옮겼다.
+      final recordedAt = store.myPlace;
+      store.show(elsewhere());
+      final video = store.addMyVideo(
+        place: recordedAt,
+        filePath: '/a.mp4',
+        length: Duration.zero,
+        caption: '성수에서',
+      );
+
+      expect(video.cellId, 'center');
+      expect(video.areaName, '성수2가');
+      // 지금 있는 판교 칸에는 끼워 넣지 않는다.
+      expect(store.myCell.videoCount, 3);
+      expect(store.myCell.posts, isNot(contains(video)));
+      expect(store.neighborhood.recentBy(myAuthorId), [video]);
+    });
+
+    test('내가 지금 있는 곳은 보여주는 동네의 내 칸과 동 이름이다', () {
+      final store = NeighborhoodStore(_neighborhood());
+      addTearDown(store.dispose);
+
+      expect(
+        store.myPlace,
+        const MyPlace(cellId: 'center', cellName: '성수역', areaName: '성수2가'),
+      );
+
+      store.show(elsewhere());
+
+      expect(
+        store.myPlace,
+        const MyPlace(cellId: 'pangyo', cellName: '삼평동', areaName: '삼평동'),
+      );
+    });
+
     test('원래 칸으로 돌아오면 거기서 올린 내 영상이 다시 내 칸에 보인다', () {
       final store = NeighborhoodStore(_neighborhood());
       addTearDown(store.dispose);
       final video = store.addMyVideo(
+        place: store.myPlace,
         filePath: '/a.mp4',
         length: Duration.zero,
         caption: '성수에서',
@@ -285,11 +334,13 @@ void main() {
     addTearDown(store.dispose);
 
     final a = store.addMyVideo(
+      place: store.myPlace,
       filePath: '/a.mp4',
       length: Duration.zero,
       caption: '가',
     );
     final b = store.addMyVideo(
+      place: store.myPlace,
       filePath: '/b.mp4',
       length: Duration.zero,
       caption: '나',

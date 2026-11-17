@@ -43,38 +43,49 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   MonoonTab _tab = MonoonTab.map;
 
-  /// 영상을 찍고, 설명을 쓰고, 내 칸에 올린다.
+  /// 영상을 찍고, 설명을 쓰고, 찍은 칸에 올린다.
   ///
   /// 설명을 쓰는 화면에서 뒤로 가면 다시 찍는다. 찍는 화면을 닫으면 그만둔다.
   Future<void> _recordAndPost() async {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final cellName = widget.store.myCell.name;
+    final store = widget.store;
+    final recorderFactory = widget.recorderFactory;
+    final previewBuilder = widget.previewBuilder;
 
     while (true) {
       final video = await navigator.push<RecordedVideo>(
         MaterialPageRoute(
           fullscreenDialog: true,
-          builder: (_) => RecordPage(
-            recorderFactory: widget.recorderFactory,
-            cellName: cellName,
+          // 찍기 전에 내 칸이 바뀌면 올라갈 칸 이름도 따라 바뀐다.
+          builder: (_) => ListenableBuilder(
+            listenable: store,
+            builder: (context, _) => RecordPage(
+              recorderFactory: recorderFactory,
+              cellName: store.myCell.name,
+            ),
           ),
         ),
       );
       if (video == null) return;
+
+      // 찍은 순간에 있던 곳. 설명을 쓰는 동안 다른 칸으로 옮겨도 여기에 올라간다.
+      final place = store.myPlace;
+      final cellName = place.cellName;
 
       final caption = await navigator.push<String>(
         MaterialPageRoute(
           builder: (_) => ComposePage(
             video: video,
             cellName: cellName,
-            previewBuilder: widget.previewBuilder,
+            previewBuilder: previewBuilder,
           ),
         ),
       );
       if (caption == null) continue;
 
-      widget.store.addMyVideo(
+      store.addMyVideo(
+        place: place,
         filePath: video.path,
         length: video.length,
         caption: caption,

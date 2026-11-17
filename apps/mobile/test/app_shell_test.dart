@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/app.dart';
 import 'package:monoon/features/location/my_place.dart';
+import 'package:monoon/features/map/data/sample_neighborhood.dart';
 import 'package:monoon/features/map/map_page.dart';
 import 'package:monoon/shell/monoon_tab_bar.dart';
 import 'package:monoon/theme/accent.dart';
@@ -65,8 +66,17 @@ Future<void> _record(WidgetTester tester) async {
 
 /// 다른 앱에 갔다가 돌아온다.
 Future<void> _comeBack(WidgetTester tester) async {
-  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  // 실제 기기처럼 중간 상태를 차례로 거친다.
+  for (final state in const [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(state);
+  }
   await tester.pump();
   await tester.pump();
 }
@@ -289,6 +299,61 @@ void main() {
       expect(find.text('성수역 · 내 칸'), findsNothing);
       // 성수에서 올린 영상은 판교 칸에 끼워 넣지 않는다.
       expect(find.text('영상 86'), findsOneWidget);
+    });
+
+    testWidgets('찍은 뒤 설명을 쓰는 동안 칸이 바뀌어도, 영상은 찍은 칸에 올라간다', (tester) async {
+      final locator = FakeLocator();
+      await _pumpApp(tester, locator: locator);
+
+      // 성수에서 찍고, 설명을 쓰는 화면에서 판교로 옮긴 뒤 앱으로 돌아온다.
+      await _record(tester);
+      locator.place = _pangyo;
+      await _comeBack(tester);
+
+      // 찍은 칸은 그대로 성수다.
+      expect(find.text('성수역 칸'), findsOneWidget);
+      await tester.tap(find.text('올리기'));
+      await _settle(tester);
+
+      expect(find.text('성수역 칸에 올라갔어요'), findsOneWidget);
+      // 지금 있는 판교 칸에는 끼워 넣지 않는다.
+      expect(find.text('삼평동 · 내 칸'), findsOneWidget);
+      expect(find.text('영상 86'), findsOneWidget);
+
+      // 성수로 돌아오면 거기서 찍은 영상이 내 칸에 보인다.
+      locator.place = samplePlace;
+      await _comeBack(tester);
+      expect(find.text('성수역 · 내 칸'), findsOneWidget);
+      expect(find.text('영상 87'), findsOneWidget);
+    });
+
+    testWidgets('찍기 화면을 연 채로 칸이 바뀌면, 새 칸에서 찍은 영상으로 올라간다', (tester) async {
+      final locator = FakeLocator();
+      await _pumpApp(tester, locator: locator);
+
+      await tester.tap(find.byType(ShutterButton));
+      await _settle(tester);
+      expect(find.text('성수역 칸에 올라가요'), findsOneWidget);
+
+      // 찍기 전에 판교로 옮긴 뒤 앱으로 돌아온다.
+      locator.place = _pangyo;
+      await _comeBack(tester);
+      expect(find.text('삼평동 칸에 올라가요'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('녹화 시작'));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+      await tester.tap(find.bySemanticsLabel('녹화 멈추기'));
+      await _settle(tester);
+
+      expect(find.text('삼평동 칸'), findsOneWidget);
+      await tester.tap(find.text('올리기'));
+      await _settle(tester);
+
+      expect(find.text('삼평동 칸에 올라갔어요'), findsOneWidget);
+      expect(find.text('삼평동 · 내 칸'), findsOneWidget);
+      expect(find.text('영상 87'), findsOneWidget);
     });
   });
 }
