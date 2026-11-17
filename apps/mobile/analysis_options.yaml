@@ -1,1 +1,7 @@
 include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    # 레이어를 넘는 import가 한눈에 보이도록 lib 안에서는 package 경로만 쓴다.
+    # 규칙의 정본은 docs/architecture/mobile.md다.
+    always_use_package_imports: true
