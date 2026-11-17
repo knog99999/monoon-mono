@@ -29,7 +29,7 @@
 | [function-spec/README.md](./function-spec/README.md) | 기능 명세 목록, PoC 범위, 뺀 것과 폐기한 방향 |
 | [function-spec/map.md](./function-spec/map.md) | 지도 |
 | [function-spec/posting.md](./function-spec/posting.md) | 영상 찍기와 올리기 |
-| [function-spec/viewing.md](./function-spec/viewing.md) | 칸 페이지, 영상 보기, 좋아요, 댓글 |
+| [function-spec/viewing.md](./function-spec/viewing.md) | 영상 보기, 좋아요, 댓글 |
 | [function-spec/social.md](./function-spec/social.md) | 가입, 이웃, 프로필, 알림 |
 | [function-spec/safety.md](./function-spec/safety.md) | 위치 보호, 신고와 차단, 남아 있는 위험 |
 | [ui-design/principles.md](./ui-design/principles.md) | 디자인 원칙, 강조 색 |
