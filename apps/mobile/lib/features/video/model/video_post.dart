@@ -1,0 +1,85 @@
+import 'package:flutter/foundation.dart';
+
+/// 게시물 하나. 최대 5초의 영상과 설명으로 이루어진다.
+///
+/// 규칙의 정본은 `docs/function-spec/posting.md`다.
+@immutable
+class VideoPost {
+  const VideoPost({
+    required this.id,
+    required this.authorId,
+    required this.author,
+    required this.caption,
+    required this.postedAt,
+    required this.likes,
+    required this.cellId,
+    required this.areaName,
+    this.length = const Duration(seconds: 5),
+  });
+
+  final String id;
+
+  /// 올린 사람을 구분하는 값. 닉네임은 바뀔 수 있어서 따로 둔다.
+  final String authorId;
+
+  /// 올린 사람의 닉네임.
+  final String author;
+
+  /// 설명. 선택 사항이라 비어 있을 수 있다.
+  final String caption;
+
+  final DateTime postedAt;
+
+  /// 서버가 알려준 좋아요 수. 내가 방금 누른 좋아요는 들어 있지 않다.
+  final int likes;
+
+  /// 영상을 찍은 칸.
+  final String cellId;
+
+  /// 영상을 찍은 곳의 동 이름. 칸보다 넓은 범위로 위치를 보여줄 때 쓴다.
+  final String areaName;
+
+  /// 영상 길이. 최대 5초다.
+  final Duration length;
+}
+
+/// 영상을 줄 세우는 기준.
+enum VideoSort {
+  /// 좋아요가 많은 순서. 좋아요 수가 같으면 최신 영상이 먼저다.
+  popular,
+
+  /// 최근에 올린 순서.
+  newest,
+}
+
+/// 영상을 정렬한다.
+///
+/// [likesOf]는 내가 누른 좋아요까지 반영한 좋아요 수를 돌려준다.
+List<VideoPost> sortVideos(
+  Iterable<VideoPost> videos,
+  VideoSort sort, {
+  required int Function(VideoPost) likesOf,
+}) {
+  int byNewest(VideoPost a, VideoPost b) => b.postedAt.compareTo(a.postedAt);
+
+  final sorted = [...videos];
+  switch (sort) {
+    case VideoSort.popular:
+      sorted.sort((a, b) {
+        final byLikes = likesOf(b).compareTo(likesOf(a));
+        return byLikes != 0 ? byLikes : byNewest(a, b);
+      });
+    case VideoSort.newest:
+      sorted.sort(byNewest);
+  }
+  return sorted;
+}
+
+/// 올린 지 얼마나 됐는지를 짧은 말로 바꾼다.
+String formatAge(DateTime postedAt, {required DateTime now}) {
+  final age = now.difference(postedAt);
+  if (age.inMinutes < 1) return '방금';
+  if (age.inHours < 1) return '${age.inMinutes}분 전';
+  if (age.inDays < 1) return '${age.inHours}시간 전';
+  return '${age.inDays}일 전';
+}

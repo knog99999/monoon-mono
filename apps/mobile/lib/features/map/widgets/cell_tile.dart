@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../theme/accent.dart';
+import '../../video/like_controller.dart';
 import '../model/map_cell.dart';
 import 'cell_style.dart';
 import 'hex_geometry.dart';
@@ -40,8 +41,9 @@ class CellTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accent = MonoonColors.of(context).accent;
+    final heat = cell.heat(likesOf: LikeScope.of(context).likesOf);
     final border = cellBorder(
-      heat: cell.heat,
+      heat: heat,
       mine: mine,
       accent: accent,
       ink: theme.colorScheme.onSurface,
@@ -54,7 +56,7 @@ class CellTile extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (cell.heat >= hotHeat) _Ripple(color: accent),
+          if (heat >= hotHeat) _Ripple(color: accent),
           CustomPaint(painter: _CellPainter(border: border)),
           ClipPath(
             clipper: const HexClipper(inset: _gap + 3),

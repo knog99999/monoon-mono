@@ -4,17 +4,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../../theme/accent.dart';
+import '../../video/like_controller.dart';
+import '../../video/model/video_post.dart';
 import '../model/map_cell.dart';
 import 'cell_style.dart';
 import 'hex_geometry.dart';
 
 /// 떠오르는 글의 순서. 최신 글과 좋아요 많은 글을 번갈아 띄운다.
 ///
-/// [newestFirst]는 최신순이어야 한다. 돌려주는 목록을 처음부터 끝까지 띄우고 다시 반복한다.
+/// 돌려주는 목록을 처음부터 끝까지 띄우고 다시 반복한다.
 /// 반복할 때를 포함해 같은 글이 연달아 나오지 않는다.
-List<CellPost> risingSequence(List<CellPost> newestFirst) {
-  final byLikes = [...newestFirst]..sort((a, b) => b.likes.compareTo(a.likes));
-  final sequence = <CellPost>[];
+List<VideoPost> risingSequence(List<VideoPost> posts) {
+  int likesOf(VideoPost post) => post.likes;
+  final newestFirst = sortVideos(posts, VideoSort.newest, likesOf: likesOf);
+  final byLikes = sortVideos(posts, VideoSort.popular, likesOf: likesOf);
+  final sequence = <VideoPost>[];
   for (var i = 0; i < newestFirst.length; i++) {
     for (final post in [newestFirst[i], byLikes[i]]) {
       if (sequence.isEmpty || !identical(sequence.last, post)) {
@@ -51,7 +55,7 @@ class _RisingPostsState extends State<RisingPosts>
 
   late final Ticker _ticker;
   late final math.Random _random;
-  late List<CellPost> _sequence;
+  late List<VideoPost> _sequence;
 
   final List<_Rising> _active = [];
   Duration _now = Duration.zero;
@@ -183,7 +187,7 @@ class _Rising {
     required this.duration,
   });
 
-  final CellPost post;
+  final VideoPost post;
 
   /// 칸 너비에 대한 가로 위치. 0이 왼쪽 끝, 1이 오른쪽 끝이다.
   final double lane;
@@ -197,16 +201,20 @@ class _Rising {
 }
 
 /// 떠오르는 글 조각 하나. 작은 육각 썸네일과 한 줄 설명으로 이루어진다.
+/// 설명이 없는 영상은 썸네일만 보여준다.
 class RisingPostChip extends StatelessWidget {
   const RisingPostChip({super.key, required this.post, required this.maxWidth});
 
-  final CellPost post;
+  final VideoPost post;
   final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
     final accent = MonoonColors.of(context).accent;
-    final border = postChipBorder(likes: post.likes, accent: accent);
+    final border = postChipBorder(
+      likes: LikeScope.of(context).likesOf(post),
+      accent: accent,
+    );
     final ink = Theme.of(context).colorScheme.onSurface;
 
     return ConstrainedBox(
@@ -219,20 +227,22 @@ class RisingPostChip extends StatelessWidget {
           ),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(3, 3, 10, 3),
+          padding: EdgeInsets.fromLTRB(3, 3, post.caption.isEmpty ? 3 : 10, 3),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               const _HexThumb(),
-              const SizedBox(width: 5),
-              Flexible(
-                child: Text(
-                  post.caption,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: ink, height: 1.2),
+              if (post.caption.isNotEmpty) ...[
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(
+                    post.caption,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, color: ink, height: 1.2),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

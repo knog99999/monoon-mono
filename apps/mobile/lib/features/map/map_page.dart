@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../cell/cell_page.dart';
+import '../video/like_controller.dart';
+import '../video/model/story.dart';
+import '../video/video_viewer_page.dart';
 import 'model/map_cell.dart';
 import 'widgets/cell_tile.dart';
 import 'widgets/hex_geometry.dart';
@@ -23,10 +25,23 @@ class MapPage extends StatelessWidget {
   /// 떠오르는 글의 난수 씨앗. 테스트에서 결과를 고정할 때 쓴다.
   final int? seed;
 
+  /// 칸을 누르면 목록을 거치지 않고 그 칸의 영상을 바로 재생한다.
   void _openCell(BuildContext context, MapCell cell) {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => CellPage(cell: cell)));
+    final stories = storiesOfCell(
+      cellVideos: cell.posts,
+      recentBy: neighborhood.recentBy,
+      likesOf: LikeScope.of(context).likesOf,
+    );
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => VideoViewerPage(
+          cellId: cell.id,
+          cellName: cell.name,
+          videoCount: cell.videoCount,
+          stories: stories,
+        ),
+      ),
+    );
   }
 
   @override

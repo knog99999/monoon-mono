@@ -1,0 +1,414 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:monoon/features/video/model/story.dart';
+import 'package:monoon/features/video/video_viewer_page.dart';
+import 'package:monoon/theme/accent.dart';
+
+import '../../support/test_app.dart';
+
+const _screen = Size(390, 700);
+
+// '수'는 영상 세 개를 올렸다. 가운데 것이 이 칸의 대표이고, 첫 번째는 다른 칸에서 올렸다.
+final _suElsewhere = testVideo(
+  '출근길 한산해요',
+  likes: 4,
+  author: '수',
+  minutesAgo: 600,
+  cellId: 'far',
+  areaName: '역삼동',
+);
+final _suHot = testVideo('벚꽃 거의 다 폈어요', likes: 35, author: '수', minutesAgo: 90);
+final _suLate = testVideo('사슴 봤어요', likes: 11, author: '수', minutesAgo: 25);
+final _su = Story(videos: [_suElsewhere, _suHot, _suLate], entryIndex: 1);
+
+// '온'과 '태'는 하나씩 올렸다.
+final _onVideo = testVideo('버스킹 왔어요', likes: 14, author: '온', minutesAgo: 70);
+final _on = Story(videos: [_onVideo], entryIndex: 0);
+final _taeVideo = testVideo('', likes: 2, author: '태', minutesAgo: 3);
+final _tae = Story(videos: [_taeVideo], entryIndex: 0);
+
+Widget _viewer({int initialIndex = 0}) => VideoViewerPage(
+  cellId: testCellId,
+  cellName: '서울숲',
+  videoCount: 128,
+  stories: [_su, _on, _tae],
+  initialIndex: initialIndex,
+  now: testNow,
+);
+
+/// 화면을 위로 밀어 다음 사람으로, 아래로 밀어 이전 사람으로 넘긴다.
+Future<void> _swipe(WidgetTester tester, {required bool toNext}) async {
+  await tester.drag(find.byType(PageView), Offset(0, toNext ? -500 : 500));
+  // 손을 뗀 뒤 페이지가 제자리에 멈출 때까지 기다린다. 영상 하나가 끝날 만큼 길지는 않게 한다.
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 800));
+  await tester.pump(const Duration(milliseconds: 800));
+}
+
+/// 화면의 왼쪽 절반이나 오른쪽 절반을 누른다.
+Future<void> _tapSide(WidgetTester tester, {required bool right}) async {
+  await tester.tapAt(Offset(_screen.width * (right ? 0.75 : 0.25), 350));
+  await tester.pump();
+}
+
+/// 지금 영상을 끝까지 본다. 영상 길이는 5초다.
+///
+/// 영상이 끝난 것은 5초가 지난 뒤의 첫 화면 갱신에서 알게 되므로 5초보다 조금 더 보낸다.
+Future<void> _watchToEnd(WidgetTester tester) async {
+  await tester.pump(const Duration(milliseconds: 5100));
+}
+
+/// 진행 막대의 칸 수와 지금 보는 칸의 위치를 화면 낭독용 설명에서 읽는다.
+String? _position(WidgetTester tester) {
+  final labels = find.bySemanticsLabel(RegExp(r'^영상 \d+개 가운데'));
+  if (labels.evaluate().isEmpty) return null;
+  return tester.getSemantics(labels.first).label;
+}
+
+void main() {
+  group('영상 정보', () {
+    testWidgets('칸 이름과 영상 개수, 영상의 올린 사람, 설명, 올린 시간, 좋아요 수를 보여준다', (
+      tester,
+    ) async {
+      await pumpScreen(tester, _viewer());
+
+      expect(find.text('서울숲 칸'), findsOneWidget);
+      expect(find.text('최근 24시간 · 영상 128개'), findsOneWidget);
+      expect(find.text('수님'), findsOneWidget);
+      expect(find.text('벚꽃 거의 다 폈어요'), findsOneWidget);
+      expect(find.text('1시간 전'), findsOneWidget);
+      expect(find.text('35'), findsOneWidget);
+    });
+
+    testWidgets('설명이 없는 영상은 올린 사람과 시간만 보여준다', (tester) async {
+      await pumpScreen(tester, _viewer(initialIndex: 2));
+
+      expect(find.text('태님'), findsOneWidget);
+      expect(find.text('3분 전'), findsOneWidget);
+    });
+
+    testWidgets('지금 칸이 아닌 곳에서 올린 영상은 동 이름까지만 보여준다', (tester) async {
+      await pumpScreen(tester, _viewer());
+
+      // 이 칸의 영상에는 동 이름을 붙이지 않는다.
+      expect(find.textContaining('에서 올림'), findsNothing);
+
+      await _tapSide(tester, right: false);
+
+      expect(find.text('출근길 한산해요'), findsOneWidget);
+      expect(find.text('10시간 전 · 역삼동에서 올림'), findsOneWidget);
+    });
+  });
+
+  group('위아래로 다른 사람', () {
+    testWidgets('고른 사람부터 보여준다', (tester) async {
+      await pumpScreen(tester, _viewer(initialIndex: 1));
+
+      expect(find.text('온님'), findsOneWidget);
+      expect(find.text('수님'), findsNothing);
+    });
+
+    testWidgets('위로 밀면 다음 사람, 아래로 밀면 이전 사람이 나온다', (tester) async {
+      await pumpScreen(tester, _viewer());
+
+      await _swipe(tester, toNext: true);
+      expect(find.text('온님'), findsOneWidget);
+      expect(find.text('수님'), findsNothing);
+
+      await _swipe(tester, toNext: false);
+      expect(find.text('수님'), findsOneWidget);
+      expect(find.text('온님'), findsNothing);
+    });
+
+    testWidgets('첫 사람에서 아래로, 마지막 사람에서 위로 밀어도 그대로다', (tester) async {
+      await pumpScreen(tester, _viewer());
+
+      await _swipe(tester, toNext: false);
+      expect(find.text('수님'), findsOneWidget);
+
+      await _swipe(tester, toNext: true);
+      await _swipe(tester, toNext: true);
+      expect(find.text('태님'), findsOneWidget);
+
+      await _swipe(tester, toNext: true);
+      expect(find.text('태님'), findsOneWidget);
+    });
+
+    testWidgets('다른 사람에게 갔다가 돌아오면 대표 영상부터 다시 보여준다', (tester) async {
+      await pumpScreen(tester, _viewer());
+
+      await _tapSide(tester, right: true);
+      expect(find.text('사슴 봤어요'), findsOneWidget);
+
+      await _swipe(tester, toNext: true);
+      await _swipe(tester, toNext: false);
+
+      expect(find.text('벚꽃 거의 다 폈어요'), findsOneWidget);
+    });
+  });
+
+  group('좌우로 그 사람의 영상', () {
+    testWidgets('대표 영상부터 보여주고, 진행 막대는 영상 수만큼 나뉜다', (tester) async {
+      await pumpScreen(tester, _viewer());
+
+      expect(find.text('벚꽃 거의 다 폈어요'), findsOneWidget);
+      expect(_position(tester), '영상 3개 가운데 2번째');
+    });
+
+    testWidgets('오른쪽을 누르면 다음 영상, 왼쪽을 누르면 이전 영상이 나온다', (tester) async {
+      await pumpScreen(tester, _viewer());
+
+      await _tapSide(tester, right: true);
+      expect(find.text('사슴 봤어요'), findsOneWidget);
+      expect(_position(tester), '영상 3개 가운데 3번째');
+
+      await _tapSide(tester, right: false);
+      expect(find.text('벚꽃 거의 다 폈어요'), findsOneWidget);
+
+      await _tapSide(tester, right: false);
+      expect(find.text('출근길 한산해요'), findsOneWidget);
+      expect(_position(tester), '영상 3개 가운데 1번째');
+    });
+
+    testWidgets('마지막 영상에서 오른쪽을 누르면 첫 영상으로 돌아간다', (tester) async {
+      await pumpScreen(tester, _viewer());
+
+      await _tapSide(tester, right: true);
+      await _tapSide(tester, right: true);
+
+      expect(find.text('출근길 한산해요'), findsOneWidget);
+      expect(_position(tester), '영상 3개 가운데 1번째');
+    });
+
+    testWidgets('첫 영상에서 왼쪽을 눌러도 첫 영상에 머문다', (tester) async {
+      await pumpScreen(tester, _viewer());
+
+      await _tapSide(tester, right: false);
+      await _tapSide(tester, right: false);
+
+      expect(find.text('출근길 한산해요'), findsOneWidget);
+    });
+
+    testWidgets('옆으로 밀어서는 영상이 넘어가지 않는다', (tester) async {
+      await pumpScreen(tester, _viewer());
+
+      await tester.drag(find.byType(PageView), const Offset(-300, 0));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('벚꽃 거의 다 폈어요'), findsOneWidget);
+    });
+
+    testWidgets('영상이 하나뿐인 사람은 눌러도 넘어가지 않고, 막대도 나뉘지 않는다', (tester) async {
+      await pumpScreen(tester, _viewer(initialIndex: 1));
+
+      expect(_position(tester), isNull);
+      expect(find.bySemanticsLabel('다음 영상'), findsNothing);
+
+      await _tapSide(tester, right: true);
+      expect(find.text('버스킹 왔어요'), findsOneWidget);
+    });
+
+    testWidgets('좌우 넘기기는 화면 낭독으로도 할 수 있다', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpScreen(tester, _viewer());
+
+      tester.semantics.tap(find.semantics.byLabel('다음 영상'));
+      await tester.pump();
+      expect(find.text('사슴 봤어요'), findsOneWidget);
+
+      tester.semantics.tap(find.semantics.byLabel('이전 영상'));
+      await tester.pump();
+      expect(find.text('벚꽃 거의 다 폈어요'), findsOneWidget);
+
+      handle.dispose();
+    });
+  });
+
+  group('이어 재생', () {
+    testWidgets('영상이 끝나면 그 사람의 다음 영상이 재생된다', (tester) async {
+      await pumpScreen(tester, _viewer());
+      expect(find.text('벚꽃 거의 다 폈어요'), findsOneWidget);
+
+      await _watchToEnd(tester);
+
+      expect(find.text('사슴 봤어요'), findsOneWidget);
+    });
+
+    testWidgets('마지막 영상이 끝나면 그 사람의 첫 영상으로 돌아간다', (tester) async {
+      await pumpScreen(tester, _viewer());
+
+      await _watchToEnd(tester);
+      await _watchToEnd(tester);
+
+      expect(find.text('출근길 한산해요'), findsOneWidget);
+      expect(find.text('수님'), findsOneWidget);
+    });
+
+    testWidgets('아무리 오래 두어도 다른 사람으로 넘어가지 않는다', (tester) async {
+      await pumpScreen(tester, _viewer());
+
+      for (var i = 0; i < 8; i++) {
+        await _watchToEnd(tester);
+      }
+
+      expect(find.text('수님'), findsOneWidget);
+      expect(find.text('온님'), findsNothing);
+    });
+
+    testWidgets('영상이 하나뿐이면 끝난 뒤 같은 영상을 다시 재생한다', (tester) async {
+      await pumpScreen(tester, _viewer(initialIndex: 1));
+
+      await _watchToEnd(tester);
+      await _watchToEnd(tester);
+
+      expect(find.text('버스킹 왔어요'), findsOneWidget);
+    });
+
+    testWidgets('눌러서 넘기면 넘긴 영상을 처음부터 재생한다', (tester) async {
+      await pumpScreen(tester, _viewer());
+
+      // 4초쯤 본 뒤에 넘긴다. 처음부터 재생하지 않으면 1초 뒤에 또 넘어간다.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 4));
+      await _tapSide(tester, right: true);
+      await tester.pump(const Duration(seconds: 2));
+
+      expect(find.text('사슴 봤어요'), findsOneWidget);
+    });
+
+    testWidgets('움직임 줄이기를 켜도 이어 재생은 된다', (tester) async {
+      await pumpScreen(tester, _viewer(), reduceMotion: true);
+
+      await _watchToEnd(tester);
+
+      expect(find.text('사슴 봤어요'), findsOneWidget);
+    });
+  });
+
+  group('좋아요', () {
+    testWidgets('누르면 숫자가 늘고 강조 색이 되며, 다시 누르면 돌아온다', (tester) async {
+      final likes = await pumpScreen(tester, _viewer());
+
+      Color iconColor() =>
+          tester.widget<Icon>(find.byIcon(Icons.favorite_border)).color!;
+
+      expect(iconColor(), Colors.white);
+
+      await tester.tap(find.bySemanticsLabel('좋아요'));
+      await tester.pump();
+
+      expect(likes.isLiked(_suHot), isTrue);
+      expect(find.text('36'), findsOneWidget);
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.favorite)).color,
+        AccentPreset.pink.color,
+      );
+
+      await tester.tap(find.bySemanticsLabel('좋아요 취소'));
+      await tester.pump();
+
+      expect(likes.isLiked(_suHot), isFalse);
+      expect(find.text('35'), findsOneWidget);
+      expect(iconColor(), Colors.white);
+    });
+
+    testWidgets('보고 있는 영상에만 적용된다', (tester) async {
+      final likes = await pumpScreen(tester, _viewer());
+
+      await _tapSide(tester, right: true);
+      await tester.tap(find.bySemanticsLabel('좋아요'));
+      await tester.pump();
+
+      expect(likes.isLiked(_suLate), isTrue);
+      expect(likes.isLiked(_suHot), isFalse);
+      expect(find.text('12'), findsOneWidget);
+    });
+
+    testWidgets('좋아요 버튼을 눌러도 영상이 넘어가지 않는다', (tester) async {
+      await pumpScreen(tester, _viewer());
+
+      await tester.tap(find.bySemanticsLabel('좋아요'));
+      await tester.pump();
+
+      expect(find.text('벚꽃 거의 다 폈어요'), findsOneWidget);
+    });
+
+    testWidgets('영상 설명과 따로 읽힌다', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpScreen(tester, _viewer());
+
+      // 한 덩어리로 묶이면 화면 전체가 버튼 하나로 읽혀서 설명을 따로 들을 수 없다.
+      final info = tester.getSemantics(find.text('벚꽃 거의 다 폈어요'));
+      expect(info.label, contains('수님'));
+      expect(info.label, contains('1시간 전'));
+      expect(info.label, isNot(contains('좋아요')));
+
+      handle.dispose();
+    });
+
+    testWidgets('화면 낭독으로 누를 수 있고 좋아요 수를 읽어준다', (tester) async {
+      final handle = tester.ensureSemantics();
+      final likes = await pumpScreen(tester, _viewer());
+
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('좋아요')),
+        isSemantics(
+          label: '좋아요',
+          value: '35개',
+          isButton: true,
+          hasTapAction: true,
+        ),
+      );
+
+      tester.semantics.tap(find.semantics.byLabel('좋아요'));
+      await tester.pump();
+      expect(likes.isLiked(_suHot), isTrue);
+
+      handle.dispose();
+    });
+  });
+
+  testWidgets('영상이 없는 칸은 첫 영상을 올려보라고 안내하고, 뒤로 갈 수 있다', (tester) async {
+    await pumpScreen(
+      tester,
+      const VideoViewerPage(
+        cellId: 'empty',
+        cellName: '빈칸',
+        videoCount: 0,
+        stories: [],
+      ),
+    );
+
+    expect(find.text('빈칸 칸'), findsOneWidget);
+    expect(find.text('이 칸의 첫 영상을 올려보세요'), findsOneWidget);
+    expect(find.byTooltip('지도로 돌아가기'), findsOneWidget);
+    expect(find.bySemanticsLabel('좋아요'), findsNothing);
+  });
+
+  testWidgets('뒤로 가기 버튼을 누르면 영상이 넘어가지 않고 화면이 닫힌다', (tester) async {
+    await pumpScreen(
+      tester,
+      Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: TextButton(
+              onPressed: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute<void>(builder: (_) => _viewer())),
+              child: const Text('열기'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('열기'));
+    await settle(tester);
+    expect(find.byType(VideoViewerPage), findsOneWidget);
+
+    await tester.tap(find.byTooltip('지도로 돌아가기'));
+    await settle(tester);
+
+    expect(find.byType(VideoViewerPage), findsNothing);
+  });
+}

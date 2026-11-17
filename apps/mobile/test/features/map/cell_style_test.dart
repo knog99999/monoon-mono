@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/features/map/model/map_cell.dart';
 import 'package:monoon/features/map/widgets/cell_style.dart';
 import 'package:monoon/features/map/widgets/rising_posts.dart';
+import 'package:monoon/features/video/like_controller.dart';
+
+import '../../support/test_app.dart';
 
 const _accent = Color(0xFFFF2E93);
 const _ink = Color(0xFF111111);
@@ -36,35 +39,42 @@ void main() {
   });
 
   group('칸의 뜨거운 정도', () {
+    final hot = testVideo('둘', likes: 31);
+    final cell = MapCell(
+      id: 'a',
+      name: '가',
+      videoCount: 3,
+      posts: [testVideo('하나', likes: 4), hot, testVideo('셋', likes: 9)],
+    );
+
     test('가장 좋아요가 많은 영상의 좋아요 수다', () {
-      const cell = MapCell(
-        id: 'a',
-        name: '가',
-        videoCount: 3,
-        posts: [
-          CellPost(caption: '하나', likes: 4),
-          CellPost(caption: '둘', likes: 31),
-          CellPost(caption: '셋', likes: 9),
-        ],
-      );
-      expect(cell.heat, 31);
+      expect(cell.heat(), 31);
+    });
+
+    test('내가 누른 좋아요를 반영할 수 있다', () {
+      final likes = LikeController()..toggle(hot);
+      addTearDown(likes.dispose);
+
+      expect(cell.heat(likesOf: likes.likesOf), 32);
+      expect(cell.heat(), 31);
     });
 
     test('영상이 없으면 0이다', () {
-      const cell = MapCell(id: 'a', name: '가', videoCount: 0, posts: []);
-      expect(cell.heat, 0);
+      const empty = MapCell(id: 'a', name: '가', videoCount: 0, posts: []);
+      expect(empty.heat(), 0);
     });
   });
 
   group('떠오르는 글의 순서', () {
     test('최신 글과 좋아요 많은 글을 번갈아 띄운다', () {
-      const a = CellPost(caption: '가', likes: 1);
-      const b = CellPost(caption: '나', likes: 5);
-      const c = CellPost(caption: '다', likes: 50);
-      const d = CellPost(caption: '라', likes: 10);
+      final a = testVideo('가', likes: 1, minutesAgo: 1);
+      final b = testVideo('나', likes: 5, minutesAgo: 2);
+      final c = testVideo('다', likes: 50, minutesAgo: 3);
+      final d = testVideo('라', likes: 10, minutesAgo: 4);
 
       // 최신순: 가, 나, 다, 라 / 좋아요순: 다, 라, 나, 가
-      final sequence = risingSequence([a, b, c, d]);
+      // 넣는 순서와 상관없이 올린 시간으로 최신순을 정한다.
+      final sequence = risingSequence([c, a, d, b]);
 
       // 짝을 지으면 (가, 다) (나, 라) (다, 나) (라, 가)이고,
       // 마지막 '가'는 다시 반복할 때 처음의 '가'와 이어지므로 빠진다.
@@ -80,11 +90,11 @@ void main() {
     });
 
     test('가장 최신 글이 좋아요도 가장 많아도 같은 글이 연달아 나오지 않는다', () {
-      const top = CellPost(caption: '최신이자 인기', likes: 35);
-      const second = CellPost(caption: '둘째', likes: 14);
-      const third = CellPost(caption: '셋째', likes: 8);
-
-      final sequence = risingSequence([top, second, third]);
+      final sequence = risingSequence([
+        testVideo('최신이자 인기', likes: 35, minutesAgo: 1),
+        testVideo('둘째', likes: 14, minutesAgo: 2),
+        testVideo('셋째', likes: 8, minutesAgo: 3),
+      ]);
 
       expect(sequence, isNotEmpty);
       for (var i = 0; i < sequence.length; i++) {
@@ -94,7 +104,7 @@ void main() {
     });
 
     test('영상이 하나뿐이면 그 하나만 반복한다', () {
-      const only = CellPost(caption: '하나', likes: 3);
+      final only = testVideo('하나', likes: 3);
       expect(risingSequence([only]), [same(only)]);
     });
 
