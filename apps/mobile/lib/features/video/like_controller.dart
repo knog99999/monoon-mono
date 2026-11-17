@@ -5,7 +5,7 @@ import 'model/video_post.dart';
 /// 내가 누른 좋아요를 기억한다.
 ///
 /// 서버를 붙이기 전이라 앱을 실행하는 동안에만 유지된다.
-/// 좋아요를 누르면 지도의 칸 테두리, 칸 페이지의 인기순, 영상 화면의 숫자가 함께 바뀐다.
+/// 좋아요를 누르면 지도의 칸 테두리, 영상 화면의 숫자, 재생 순서가 함께 바뀐다.
 class LikeController extends ChangeNotifier {
   final Set<String> _liked = {};
 

@@ -240,12 +240,7 @@ class _StoryPageState extends State<_StoryPage>
     return Stack(
       fit: StackFit.expand,
       children: [
-        VideoPlaceholder(
-          key: ValueKey(video.id),
-          video: video,
-          dark: true,
-          iconSize: 64,
-        ),
+        VideoPlaceholder(key: ValueKey(video.id), video: video),
         if (_hasMany)
           Row(
             children: [

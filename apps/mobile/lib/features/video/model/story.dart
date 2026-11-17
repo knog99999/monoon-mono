@@ -14,10 +14,10 @@ class Story {
   /// 올린 순서대로다. 먼저 올린 영상이 앞에 온다.
   final List<VideoPost> videos;
 
-  /// 처음 보여줄 영상의 위치. 칸 페이지에서 대표로 보여준 영상이다.
+  /// 처음 보여줄 영상의 위치.
   final int entryIndex;
 
-  /// 대표 영상. 그 칸에서 이 사람이 올린 영상 가운데 좋아요가 가장 많은 것이다.
+  /// 처음 보여줄 영상. 그 칸에서 이 사람이 올린 영상 가운데 좋아요가 가장 많은 것이다.
   VideoPost get entry => videos[entryIndex];
 
   String get authorId => entry.authorId;
