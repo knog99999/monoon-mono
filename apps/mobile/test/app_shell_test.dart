@@ -5,6 +5,7 @@ import 'package:monoon/features/map/map_page.dart';
 import 'package:monoon/shell/monoon_tab_bar.dart';
 import 'package:monoon/theme/accent.dart';
 
+import 'support/fake_playback.dart';
 import 'support/fake_recorder.dart';
 
 Color _shutterBorderColor(WidgetTester tester) {
@@ -29,9 +30,10 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 /// 카메라와 영상 재생 장치 없이 앱 전체를 띄운다.
-Widget _app() => const MonoonApp(
+Widget _app({FakePlaybacks? playbacks}) => MonoonApp(
   recorderFactory: FakeRecorder.new,
   previewBuilder: fakeVideoPreview,
+  playbackFactory: (playbacks ?? FakePlaybacks()).call,
 );
 
 void main() {
@@ -128,8 +130,9 @@ void main() {
       expect(find.text('성수역 칸에 올라갔어요'), findsOneWidget);
     });
 
-    testWidgets('올린 뒤 내 칸을 누르면 방금 올린 영상이 먼저 나온다', (tester) async {
-      await tester.pumpWidget(_app());
+    testWidgets('올린 뒤 내 칸을 누르면 방금 올린 영상이 먼저 나오고 재생된다', (tester) async {
+      final playbacks = FakePlaybacks();
+      await tester.pumpWidget(_app(playbacks: playbacks));
 
       await record(tester);
       await tester.enterText(find.byType(TextField), '방금 찍은 우리 동네');
@@ -142,6 +145,14 @@ void main() {
       expect(find.text('나님'), findsOneWidget);
       expect(find.text('방금 찍은 우리 동네'), findsOneWidget);
       expect(find.text('최근 24시간 · 영상 87개'), findsOneWidget);
+
+      // 찍어 둔 파일을 재생한다.
+      expect(playbacks.created.single.filePath, '/fake/video.mp4');
+      expect(playbacks.created.single.played, 1);
+      expect(
+        find.byKey(const Key('fake-playback-/fake/video.mp4')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('다른 탭에서 올려도 지도로 돌아온다', (tester) async {

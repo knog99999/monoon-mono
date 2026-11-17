@@ -15,28 +15,38 @@ const _tints = [
 /// 영상을 불러오는 동안 전체 화면에 보여준다. 같은 영상은 항상 같은 색이다.
 /// 원칙의 정본은 `docs/ui-design/principles.md`다.
 ///
-/// 아직 영상 재생을 붙이지 않아서 지금은 이 배경만 보인다.
-/// 재생을 붙이면 이 위에 영상을 올리고, 가운데 재생 아이콘은 뺀다.
+/// 예시 영상은 재생할 파일이 없어서 이 배경만 보인다. 그때는 영상 자리라는 것을
+/// 알 수 있게 가운데에 재생 아이콘을 둔다.
 ///
 /// 전체 화면에 쓰는 어두운 색만 있다. 영상 목록이 생기면 밝은 색을 더한다.
 class VideoPlaceholder extends StatelessWidget {
-  const VideoPlaceholder({super.key, required this.video, this.iconSize = 64});
+  const VideoPlaceholder({
+    super.key,
+    required this.video,
+    this.iconSize = 64,
+    this.showIcon = true,
+  });
 
   final VideoPost video;
   final double iconSize;
+
+  /// 가운데에 재생 아이콘을 보여줄지. 곧 실제 영상이 덮을 자리에서는 끈다.
+  final bool showIcon;
 
   @override
   Widget build(BuildContext context) {
     final index = video.id.codeUnits.fold(0, (sum, unit) => sum + unit);
     return ColoredBox(
       color: _tints[index % _tints.length],
-      child: Center(
-        child: Icon(
-          Icons.play_arrow_rounded,
-          size: iconSize,
-          color: const Color(0x40FFFFFF),
-        ),
-      ),
+      child: showIcon
+          ? Center(
+              child: Icon(
+                Icons.play_arrow_rounded,
+                size: iconSize,
+                color: const Color(0x40FFFFFF),
+              ),
+            )
+          : const SizedBox.expand(),
     );
   }
 }

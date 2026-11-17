@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/features/video/model/story.dart';
@@ -5,6 +7,7 @@ import 'package:monoon/features/video/seen_videos.dart';
 import 'package:monoon/features/video/video_viewer_page.dart';
 import 'package:monoon/theme/accent.dart';
 
+import '../../support/fake_playback.dart';
 import '../../support/test_app.dart';
 
 const _screen = Size(390, 700);
@@ -398,6 +401,244 @@ void main() {
 
       expect(find.text('수님'), findsOneWidget);
       expect(seen.contains(_onVideo), isFalse);
+    });
+  });
+
+  group('올린 영상 재생', () {
+    // '나'는 이 기기에서 찍은 영상 두 개를 올렸다. 올릴 때 잰 길이는 5초지만 실제 길이는 3초다.
+    final mine1 = testVideo('첫 영상', author: '나', filePath: '/mine/1.mp4');
+    final mine2 = testVideo('둘째 영상', author: '나', filePath: '/mine/2.mp4');
+    final single = Story(videos: [mine1], entryIndex: 0);
+    final pair = Story(videos: [mine1, mine2], entryIndex: 0);
+
+    Widget viewer(List<Story> stories) => VideoViewerPage(
+      cellId: testCellId,
+      cellName: '서울숲',
+      videoCount: 128,
+      stories: stories,
+      now: testNow,
+    );
+
+    /// 실제 영상 길이인 3초가 지나 영상이 끝나게 한다.
+    Future<void> watchToRealEnd(WidgetTester tester) =>
+        tester.pump(const Duration(milliseconds: 3100));
+
+    Finder view(String path) => find.byKey(Key('fake-playback-$path'));
+
+    testWidgets('준비되면 색 배경 위에서 영상을 재생한다', (tester) async {
+      final playbacks = FakePlaybacks();
+      await pumpScreen(
+        tester,
+        viewer([single]),
+        playbackFactory: playbacks.call,
+      );
+      await tester.pump();
+
+      expect(playbacks.created.single.filePath, '/mine/1.mp4');
+      expect(playbacks.created.single.played, 1);
+      expect(view('/mine/1.mp4'), findsOneWidget);
+      // 곧 영상이 덮을 자리라 재생 아이콘은 보이지 않는다.
+      expect(find.byIcon(Icons.play_arrow_rounded), findsNothing);
+    });
+
+    testWidgets('파일이 없는 영상은 재생 장치를 만들지 않고 색 배경만 보여준다', (tester) async {
+      final playbacks = FakePlaybacks();
+      await pumpScreen(tester, _viewer(), playbackFactory: playbacks.call);
+      await _watchToEnd(tester);
+
+      expect(playbacks.created, isEmpty);
+      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+    });
+
+    testWidgets('준비되는 동안에는 색 배경만 보이고, 재생도 본 영상 기록도 시작하지 않는다', (tester) async {
+      final playbacks = FakePlaybacks()..gate = Completer<void>();
+      final seen = SeenVideos();
+      await pumpScreen(
+        tester,
+        viewer([pair]),
+        playbackFactory: playbacks.call,
+        seen: seen,
+      );
+
+      // 아무리 기다려도 준비가 끝나기 전에는 다음 영상으로 넘어가지 않는다.
+      await tester.pump(const Duration(seconds: 12));
+      expect(view('/mine/1.mp4'), findsNothing);
+      expect(playbacks.created.single.played, 0);
+      expect(seen.contains(mine1), isFalse);
+      expect(find.text('첫 영상'), findsOneWidget);
+
+      // 준비가 끝나면 그때부터 재생한다.
+      playbacks.gate!.complete();
+      await tester.pump();
+      await tester.pump();
+      expect(view('/mine/1.mp4'), findsOneWidget);
+      expect(playbacks.created.single.played, 1);
+      expect(seen.contains(mine1), isTrue);
+    });
+
+    testWidgets('영상이 하나뿐이면 실제 길이만큼 지난 뒤 같은 재생 장치로 처음부터 다시 재생한다', (
+      tester,
+    ) async {
+      final playbacks = FakePlaybacks();
+      await pumpScreen(
+        tester,
+        viewer([single]),
+        playbackFactory: playbacks.call,
+      );
+      await tester.pump();
+
+      // 올릴 때 잰 5초가 아니라 실제 길이인 3초를 따른다.
+      await tester.pump(const Duration(milliseconds: 2500));
+      expect(playbacks.created.single.played, 1);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(playbacks.created.single.played, 2);
+
+      expect(playbacks.created, hasLength(1));
+      expect(playbacks.open, hasLength(1));
+    });
+
+    testWidgets('영상이 끝나 다음 영상으로 넘어가면 이전 재생 장치를 끄고 새로 재생한다', (tester) async {
+      final playbacks = FakePlaybacks();
+      await pumpScreen(tester, viewer([pair]), playbackFactory: playbacks.call);
+      await tester.pump();
+
+      await watchToRealEnd(tester);
+      await tester.pump();
+
+      expect(find.text('둘째 영상'), findsOneWidget);
+      expect(playbacks.created.map((p) => p.filePath), [
+        '/mine/1.mp4',
+        '/mine/2.mp4',
+      ]);
+      expect(playbacks.created.first.disposed, isTrue);
+      expect(playbacks.created.last.played, 1);
+      expect(view('/mine/1.mp4'), findsNothing);
+      expect(view('/mine/2.mp4'), findsOneWidget);
+    });
+
+    testWidgets('눌러서 넘겨도 이전 재생 장치를 끄고 넘긴 영상을 재생한다', (tester) async {
+      final playbacks = FakePlaybacks();
+      await pumpScreen(tester, viewer([pair]), playbackFactory: playbacks.call);
+      await tester.pump();
+
+      await _tapSide(tester, right: true);
+      await tester.pump();
+
+      expect(playbacks.open.single.filePath, '/mine/2.mp4');
+      expect(playbacks.open.single.played, 1);
+    });
+
+    testWidgets('준비되는 도중에 다른 영상으로 넘기면, 뒤늦게 준비된 영상은 재생하지 않는다', (tester) async {
+      final gate = Completer<void>();
+      final playbacks = FakePlaybacks()..gate = gate;
+      await pumpScreen(tester, viewer([pair]), playbackFactory: playbacks.call);
+
+      // 첫 영상이 준비되기 전에 둘째 영상으로 넘긴다. 둘째 영상은 바로 준비된다.
+      playbacks.gate = null;
+      await _tapSide(tester, right: true);
+      await tester.pump();
+      expect(playbacks.created.last.played, 1);
+
+      // 뒤늦게 첫 영상의 준비가 끝난다.
+      gate.complete();
+      await tester.pump();
+      await tester.pump();
+
+      expect(playbacks.created.first.disposed, isTrue);
+      expect(playbacks.created.first.played, 0);
+      expect(view('/mine/1.mp4'), findsNothing);
+      expect(view('/mine/2.mp4'), findsOneWidget);
+      expect(find.text('둘째 영상'), findsOneWidget);
+    });
+
+    testWidgets('다른 사람으로 넘기면 재생 장치를 끄고, 돌아오면 다시 재생한다', (tester) async {
+      final playbacks = FakePlaybacks();
+      await pumpScreen(
+        tester,
+        viewer([single, _on]),
+        playbackFactory: playbacks.call,
+      );
+      await tester.pump();
+
+      await _swipe(tester, toNext: true);
+      expect(find.text('온님'), findsOneWidget);
+      expect(playbacks.open, isEmpty);
+
+      await _swipe(tester, toNext: false);
+      await tester.pump();
+      expect(playbacks.created, hasLength(2));
+      expect(playbacks.open.single.played, 1);
+    });
+
+    testWidgets('화면을 닫으면 재생 장치를 끈다', (tester) async {
+      final playbacks = FakePlaybacks();
+      await pumpScreen(
+        tester,
+        viewer([single]),
+        playbackFactory: playbacks.call,
+      );
+      await tester.pump();
+      expect(playbacks.open, hasLength(1));
+
+      await tester.pumpWidget(const SizedBox());
+
+      expect(playbacks.open, isEmpty);
+    });
+
+    testWidgets('준비되는 도중에 화면을 닫아도 재생 장치를 끈다', (tester) async {
+      final playbacks = FakePlaybacks()..gate = Completer<void>();
+      await pumpScreen(
+        tester,
+        viewer([single]),
+        playbackFactory: playbacks.call,
+      );
+      await tester.pump();
+
+      await tester.pumpWidget(const SizedBox());
+      playbacks.gate!.complete();
+      await tester.pump();
+
+      expect(playbacks.open, isEmpty);
+      expect(playbacks.created.single.played, 0);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('불러오지 못하면 색 배경을 그대로 두고, 올릴 때 잰 길이만큼 지난 뒤 다음 영상으로 넘어간다', (
+      tester,
+    ) async {
+      final playbacks = FakePlaybacks()..fails = true;
+      final seen = SeenVideos();
+      await pumpScreen(
+        tester,
+        viewer([pair]),
+        playbackFactory: playbacks.call,
+        seen: seen,
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(view('/mine/1.mp4'), findsNothing);
+      expect(playbacks.created.single.disposed, isTrue);
+      expect(seen.contains(mine1), isTrue);
+      expect(find.text('첫 영상'), findsOneWidget);
+
+      await _watchToEnd(tester);
+      expect(find.text('둘째 영상'), findsOneWidget);
+    });
+
+    testWidgets('영상 길이를 알 수 없으면 올릴 때 잰 길이를 쓴다', (tester) async {
+      final playbacks = FakePlaybacks()..length = Duration.zero;
+      await pumpScreen(
+        tester,
+        viewer([single]),
+        playbackFactory: playbacks.call,
+      );
+      await tester.pump();
+
+      await tester.pump(const Duration(seconds: 4));
+      expect(playbacks.created.single.played, 1);
+      await tester.pump(const Duration(milliseconds: 1200));
+      expect(playbacks.created.single.played, 2);
     });
   });
 
