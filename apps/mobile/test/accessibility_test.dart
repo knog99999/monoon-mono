@@ -1,0 +1,88 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:monoon/app.dart';
+import 'package:monoon/features/cell/cell_page.dart';
+import 'package:monoon/shell/monoon_tab_bar.dart';
+import 'package:monoon/theme/accent.dart';
+
+/// 화면 전환이 끝날 만큼 시간을 보낸다.
+///
+/// 지도에는 끝나지 않는 움직임이 있어서 pumpAndSettle을 쓸 수 없다.
+Future<void> _settle(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+}
+
+Color _shutterBorderColor(WidgetTester tester) {
+  final container = tester.widget<Container>(
+    find
+        .descendant(
+          of: find.byType(ShutterButton),
+          matching: find.byType(Container),
+        )
+        .first,
+  );
+  final decoration = container.decoration! as BoxDecoration;
+  return (decoration.border! as Border).top.color;
+}
+
+/// 화면 낭독(VoiceOver, TalkBack)은 화면을 누르는 대신 접근성 노드의 동작을 실행한다.
+/// 그래서 이름만 읽히고 동작이 연결되지 않은 버튼은 쓸 수 없다.
+void main() {
+  testWidgets('하단 탭은 화면 낭독으로 고를 수 있다', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(const MonoonApp());
+
+    for (final tab in MonoonTab.values) {
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(tab.label)),
+        isSemantics(label: tab.label, isButton: true, hasTapAction: true),
+        reason: tab.label,
+      );
+    }
+
+    tester.semantics.tap(find.semantics.byLabel('이웃'));
+    await _settle(tester);
+    expect(find.textContaining('이웃의 영상이 모일 자리'), findsOneWidget);
+
+    handle.dispose();
+  });
+
+  testWidgets('셔터는 화면 낭독으로 누를 수 있다', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(const MonoonApp());
+
+    tester.semantics.tap(find.semantics.byLabel('영상 찍기'));
+    await _settle(tester);
+    expect(find.textContaining('최대 5초 영상을 찍는 화면'), findsOneWidget);
+
+    handle.dispose();
+  });
+
+  testWidgets('강조 색은 화면 낭독으로 고를 수 있다', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(const MonoonApp());
+
+    tester.semantics.tap(find.semantics.byLabel('나'));
+    await _settle(tester);
+    tester.semantics.tap(find.semantics.byLabel('강조 색 민트'));
+    await _settle(tester);
+
+    expect(_shutterBorderColor(tester), AccentPreset.mint.color);
+
+    handle.dispose();
+  });
+
+  testWidgets('지도의 칸은 화면 낭독으로 열 수 있다', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(const MonoonApp());
+
+    tester.semantics.tap(find.semantics.byLabel('서울숲 칸, 영상 128개'));
+    await _settle(tester);
+
+    expect(find.byType(CellPage), findsOneWidget);
+    expect(find.text('서울숲 칸'), findsOneWidget);
+
+    handle.dispose();
+  });
+}
