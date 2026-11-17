@@ -1,0 +1,120 @@
+import 'package:flutter/material.dart';
+
+import '../theme/accent.dart';
+
+/// 하단 탭. 순서가 화면 순서이자 `IndexedStack`의 순서다.
+enum MonoonTab {
+  map('지도', Icons.map_outlined),
+  neighbors('이웃', Icons.people_outline),
+  alerts('알림', Icons.notifications_none),
+  me('나', Icons.person_outline);
+
+  const MonoonTab(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+}
+
+/// 탭 네 개 사이에 셔터가 놓인 하단 바.
+class MonoonTabBar extends StatelessWidget {
+  const MonoonTabBar({
+    super.key,
+    required this.current,
+    required this.onSelected,
+    required this.onShutter,
+  });
+
+  final MonoonTab current;
+  final ValueChanged<MonoonTab> onSelected;
+  final VoidCallback onShutter;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    Widget item(MonoonTab tab) {
+      final selected = tab == current;
+      final color = selected ? scheme.onSurface : scheme.onSurfaceVariant;
+      return Expanded(
+        child: Semantics(
+          selected: selected,
+          button: true,
+          label: tab.label,
+          excludeSemantics: true,
+          child: InkResponse(
+            onTap: () => onSelected(tab),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(tab.icon, color: color, size: 24),
+                const SizedBox(height: 2),
+                Text(tab.label, style: TextStyle(color: color, fontSize: 11)),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 60,
+          child: Row(
+            children: [
+              item(MonoonTab.map),
+              item(MonoonTab.neighbors),
+              Expanded(
+                child: Center(child: ShutterButton(onTap: onShutter)),
+              ),
+              item(MonoonTab.alerts),
+              item(MonoonTab.me),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 흰 바탕에 강조 색 테두리만 두른 셔터.
+class ShutterButton extends StatelessWidget {
+  const ShutterButton({super.key, required this.onTap, this.size = 52});
+
+  final VoidCallback onTap;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = MonoonColors.of(context).accent;
+    final ink = Theme.of(context).colorScheme.onSurface;
+
+    return Semantics(
+      button: true,
+      label: '영상 찍기',
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white,
+            border: Border.all(color: accent, width: 4),
+          ),
+          child: Container(
+            width: size * 0.28,
+            height: size * 0.28,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: ink),
+          ),
+        ),
+      ),
+    );
+  }
+}

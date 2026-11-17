@@ -1,0 +1,19 @@
+name: monoon
+description: "동네를 육각 칸으로 나눈 지도 위에 5초 영상이 24시간 떠오르는 SNS"
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
