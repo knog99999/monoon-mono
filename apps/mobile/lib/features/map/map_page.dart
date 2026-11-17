@@ -12,7 +12,7 @@ const double _topBarHeight = 44;
 /// 위쪽 바가 차지하는 높이. 칸이 바에 가려지지 않도록 이만큼 아래에서부터 칸을 놓는다.
 const double mapTopBarInset = _topBarMargin + _topBarHeight + _topBarMargin;
 
-/// 지도 탭. 내 칸과 주변 여섯 칸을 보여준다.
+/// 지도 탭. 내 칸을 가운데 두고 화면을 칸으로 채운다.
 ///
 /// 줌은 고정이고 지도를 움직일 수 없다. 규칙의 정본은 `docs/function-spec/map.md`다.
 class MapPage extends StatelessWidget {
@@ -34,6 +34,7 @@ class MapPage extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final layout = HexLayout(constraints.biggest, topInset: mapTopBarInset);
+        final visible = layout.visibleOffsets();
 
         return Stack(
           children: [
@@ -42,24 +43,26 @@ class MapPage extends StatelessWidget {
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTapUp: (details) {
-                  final slot = layout.slotAt(details.localPosition);
-                  final cell = neighborhood.cells[slot];
+                  final offset = layout.offsetAt(details.localPosition);
+                  final cell = neighborhood.cells[offset];
                   if (cell != null) _openCell(context, cell);
                 },
                 child: Stack(
                   clipBehavior: Clip.hardEdge,
                   children: [
-                    for (final entry in neighborhood.cells.entries)
-                      Positioned.fromRect(
-                        rect: layout.boundsOf(entry.key),
-                        child: CellTile(
-                          cell: entry.value,
-                          mine: entry.key == HexSlot.center,
-                          showLabels: !entry.key.isSide,
-                          onTap: () => _openCell(context, entry.value),
-                          seed: seed == null ? null : seed! + entry.key.index,
+                    // 화면에 걸치는 칸만 그린다. 먼 칸부터 그려서 내 칸이 맨 위에 온다.
+                    for (final (index, offset) in visible.indexed)
+                      if (neighborhood.cells[offset] case final cell?)
+                        Positioned.fromRect(
+                          rect: layout.boundsOf(offset),
+                          child: CellTile(
+                            cell: cell,
+                            mine: offset == HexOffset.center,
+                            labelAlignment: layout.labelAlignmentOf(offset),
+                            onTap: () => _openCell(context, cell),
+                            seed: seed == null ? null : seed! + index,
+                          ),
                         ),
-                      ),
                   ],
                 ),
               ),

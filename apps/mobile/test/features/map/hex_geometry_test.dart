@@ -2,43 +2,187 @@ import 'dart:math' as math;
 
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:monoon/features/map/map_page.dart';
 import 'package:monoon/features/map/widgets/hex_geometry.dart';
 
+/// 세로 폰 화면에서 지도가 차지하는 크기들. 마지막은 화면이 짧은 폰이다.
+const _phones = [
+  Size(390, 700),
+  Size(375, 587),
+  Size(402, 718),
+  Size(360, 640),
+];
+
+/// 지도 높이가 칸 다섯 줄 반지름보다 짧아 세로 제한이 걸리는 폰. 작은 화면의 폰이 여기에 해당한다.
+const _shortPhone = Size(375, 587);
+
 void main() {
-  final layout = HexLayout(const Size(390, 700));
+  final layout = HexLayout(const Size(390, 700), topInset: mapTopBarInset);
 
-  test('일곱 칸이 있고, 주변 여섯 칸은 가운데 칸에서 같은 거리에 있다', () {
-    expect(HexSlot.values, hasLength(7));
+  group('칸의 자리', () {
+    test('두 칸 거리까지는 모두 열아홉 칸이다', () {
+      final disk = HexOffset.disk(2);
+      expect(disk, hasLength(19));
+      expect(disk.toSet(), hasLength(19));
+      expect(disk.where((o) => o.distance == 0), [HexOffset.center]);
+      expect(disk.where((o) => o.distance == 1), hasLength(6));
+      expect(disk.where((o) => o.distance == 2), hasLength(12));
+    });
 
-    final expected = math.sqrt(3) * layout.radius;
-    for (final slot in HexSlot.values.where((s) => s != HexSlot.center)) {
-      final distance =
-          (layout.centerOf(slot) - layout.centerOf(HexSlot.center)).distance;
-      expect(distance, closeTo(expected, 0.001), reason: '$slot');
-    }
+    test('맞닿은 여섯 칸은 가운데 칸에서 같은 거리에 있다', () {
+      final expected = math.sqrt(3) * layout.radius;
+      for (final offset in HexOffset.disk(1).where((o) => o.distance == 1)) {
+        final distance =
+            (layout.centerOf(offset) - layout.centerOf(HexOffset.center))
+                .distance;
+        expect(distance, closeTo(expected, 0.001), reason: '$offset');
+      }
+    });
+
+    test('이름 붙인 자리가 실제 방향과 맞는다', () {
+      final c = layout.centerOf(HexOffset.center);
+      Offset d(HexOffset offset) => layout.centerOf(offset) - c;
+
+      expect(d(HexOffset.west).dx, lessThan(0));
+      expect(d(HexOffset.west).dy, closeTo(0, 0.001));
+      expect(d(HexOffset.east).dx, greaterThan(0));
+      expect(d(HexOffset.northWest).dx, lessThan(0));
+      expect(d(HexOffset.northWest).dy, lessThan(0));
+      expect(d(HexOffset.northEast).dx, greaterThan(0));
+      expect(d(HexOffset.southWest).dy, greaterThan(0));
+      expect(d(HexOffset.southEast).dx, greaterThan(0));
+
+      // 바로 위와 바로 아래 칸은 가운데 칸과 가로 위치가 같다.
+      expect(d(HexOffset.north).dx, closeTo(0, 0.001));
+      expect(d(HexOffset.north).dy, closeTo(-3 * layout.radius, 0.001));
+      expect(d(HexOffset.south).dx, closeTo(0, 0.001));
+      expect(d(HexOffset.south).dy, closeTo(3 * layout.radius, 0.001));
+      expect(d(HexOffset.farNorthWest).dx, lessThan(0));
+      expect(d(HexOffset.farNorthEast).dx, greaterThan(0));
+      expect(d(HexOffset.farSouthWest).dy, greaterThan(0));
+      expect(d(HexOffset.farSouthEast).dx, greaterThan(0));
+    });
+
+    test('같은 좌표는 같은 자리로 본다', () {
+      expect(const HexOffset(1, -2), HexOffset.north);
+      expect({const HexOffset(0, 0): 1}[HexOffset.center], 1);
+    });
   });
 
-  test('세로로 긴 화면에서 가운데 칸의 너비는 화면 너비의 절반이다', () {
-    expect(layout.cellWidth / layout.size.width, closeTo(0.5, 0.0001));
+  group('화면을 칸으로 채우기', () {
+    test('세로 폰 화면에는 열세 칸이 보인다', () {
+      for (final screen in _phones.where((s) => s != _shortPhone)) {
+        final visible = HexLayout(
+          screen,
+          topInset: mapTopBarInset,
+        ).visibleOffsets();
+        expect(visible, hasLength(13), reason: '$screen');
+      }
+    });
+
+    test('화면이 짧은 폰에서는 칸이 조금 작아져 양옆에 바깥 칸이 가늘게 더 보인다', () {
+      final short = HexLayout(_shortPhone, topInset: mapTopBarInset);
+      final visible = short.visibleOffsets();
+      final screen = Offset.zero & _shortPhone;
+
+      expect(visible.toSet(), containsAll(layout.visibleOffsets()));
+      for (final extra in visible.toSet().difference(
+        layout.visibleOffsets().toSet(),
+      )) {
+        final shown = short.boundsOf(extra).intersect(screen);
+        expect(shown.width, lessThan(12), reason: '$extra');
+      }
+    });
+
+    test('보이는 열세 칸은 내 칸, 맞닿은 여섯 칸, 위아래 줄의 바깥 여섯 칸이다', () {
+      expect(layout.visibleOffsets().toSet(), {
+        HexOffset.center,
+        HexOffset.northWest,
+        HexOffset.northEast,
+        HexOffset.west,
+        HexOffset.east,
+        HexOffset.southWest,
+        HexOffset.southEast,
+        HexOffset.north,
+        HexOffset.farNorthWest,
+        HexOffset.farNorthEast,
+        HexOffset.south,
+        HexOffset.farSouthWest,
+        HexOffset.farSouthEast,
+      });
+    });
+
+    test('화면의 모든 곳이 어느 칸엔가 속한다', () {
+      for (final screen in _phones) {
+        final phone = HexLayout(screen, topInset: mapTopBarInset);
+        for (var x = 1.0; x < screen.width; x += 7) {
+          for (var y = 1.0; y < screen.height; y += 7) {
+            expect(
+              phone.offsetAt(Offset(x, y)),
+              isNotNull,
+              reason: '$screen 의 ($x, $y)',
+            );
+          }
+        }
+      }
+    });
+
+    test('먼 칸부터 그려서 내 칸이 맨 위에 온다', () {
+      final visible = layout.visibleOffsets();
+      expect(visible.last, HexOffset.center);
+      for (var i = 1; i < visible.length; i++) {
+        expect(visible[i].distance, lessThanOrEqualTo(visible[i - 1].distance));
+      }
+    });
   });
 
-  test('칸의 중심은 그 칸으로 판정된다', () {
-    for (final slot in HexSlot.values) {
-      expect(layout.slotAt(layout.centerOf(slot)), slot);
-    }
+  group('누른 곳 판정', () {
+    test('칸의 중심은 그 칸으로 판정된다', () {
+      for (final offset in HexOffset.disk(2)) {
+        expect(layout.offsetAt(layout.centerOf(offset)), offset);
+      }
+    });
+
+    test('가운데 칸의 사각형 모서리는 이웃 칸으로 판정된다', () {
+      final center = layout.centerOf(HexOffset.center);
+      final northWest = layout.centerOf(HexOffset.northWest);
+      // 북서쪽 칸 안쪽이면서 가운데 칸을 감싸는 사각형에도 들어가는 점.
+      final point = northWest + (center - northWest) * 0.45;
+
+      expect(layout.boundsOf(HexOffset.center).contains(point), isTrue);
+      expect(layout.offsetAt(point), HexOffset.northWest);
+    });
   });
 
-  test('가운데 칸의 사각형 모서리는 이웃 칸으로 판정된다', () {
-    final center = layout.centerOf(HexSlot.center);
-    final northWest = layout.centerOf(HexSlot.northWest);
-    // 북서쪽 칸 안쪽이면서 가운데 칸을 감싸는 사각형에도 들어가는 점.
-    final point = northWest + (center - northWest) * 0.45;
+  group('칸 이름을 놓을 자리', () {
+    test('온전히 보이는 다섯 칸은 아래쪽에 이름을 놓는다', () {
+      for (final offset in const [
+        HexOffset.center,
+        HexOffset.northWest,
+        HexOffset.northEast,
+        HexOffset.southWest,
+        HexOffset.southEast,
+      ]) {
+        expect(layout.labelAlignmentOf(offset)!.y, greaterThan(0));
+      }
+    });
 
-    expect(layout.boundsOf(HexSlot.center).contains(point), isTrue);
-    expect(layout.slotAt(point), HexSlot.northWest);
-  });
+    test('바로 위 칸은 아래쪽에, 바로 아래 칸은 위쪽에 이름을 놓는다', () {
+      expect(layout.labelAlignmentOf(HexOffset.north)!.y, greaterThan(0));
+      expect(layout.labelAlignmentOf(HexOffset.south)!.y, lessThan(0));
+    });
 
-  test('칸 밖의 점은 어느 칸도 아니다', () {
-    expect(layout.slotAt(const Offset(195, 2)), isNull);
+    test('옆으로 잘리는 칸은 이름을 놓지 않는다', () {
+      for (final offset in const [
+        HexOffset.west,
+        HexOffset.east,
+        HexOffset.farNorthWest,
+        HexOffset.farNorthEast,
+        HexOffset.farSouthWest,
+        HexOffset.farSouthEast,
+      ]) {
+        expect(layout.labelAlignmentOf(offset), isNull, reason: '$offset');
+      }
+    });
   });
 }

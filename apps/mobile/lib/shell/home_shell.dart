@@ -53,7 +53,7 @@ class _HomeShellState extends State<HomeShell> {
             // 다른 탭을 보는 동안에는 지도의 움직임을 멈춘다.
             TickerMode(
               enabled: _tab == MonoonTab.map,
-              child: const MapPage(neighborhood: sampleNeighborhood),
+              child: MapPage(neighborhood: sampleNeighborhood),
             ),
             const PlaceholderPage(
               title: '이웃',

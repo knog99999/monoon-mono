@@ -18,7 +18,7 @@ class CellTile extends StatelessWidget {
     super.key,
     required this.cell,
     required this.mine,
-    required this.showLabels,
+    required this.labelAlignment,
     required this.onTap,
     this.seed,
   });
@@ -28,8 +28,8 @@ class CellTile extends StatelessWidget {
   /// 내 칸인지.
   final bool mine;
 
-  /// 화면 밖으로 대부분 잘리는 칸은 이름과 개수를 보여주지 않는다.
-  final bool showLabels;
+  /// 칸 이름과 영상 개수를 놓을 자리. 화면에서 잘려 보여줄 수 없으면 null이다.
+  final Alignment? labelAlignment;
 
   /// 화면 낭독 사용자가 칸을 열 때 쓴다.
   final VoidCallback onTap;
@@ -60,10 +60,10 @@ class CellTile extends StatelessWidget {
             clipper: const HexClipper(inset: _gap + 3),
             child: RisingPosts(cell: cell, seed: seed),
           ),
-          if (showLabels)
+          if (labelAlignment != null)
             ExcludeSemantics(
               child: Align(
-                alignment: const Alignment(0, 0.66),
+                alignment: labelAlignment!,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [

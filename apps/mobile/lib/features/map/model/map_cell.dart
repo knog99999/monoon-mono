@@ -33,11 +33,13 @@ class MapCell {
   int get heat => posts.fold(0, (best, post) => math.max(best, post.likes));
 }
 
-/// 지도에 보이는 일곱 칸. 가운데가 내 칸이다.
+/// 내 칸과 그 둘레의 칸들. 가운데가 내 칸이다.
 class Neighborhood {
   const Neighborhood({required this.areaName, required this.cells});
 
   /// 화면 위쪽에 보여줄 동네 이름.
   final String areaName;
-  final Map<HexSlot, MapCell> cells;
+
+  /// 내 칸을 기준으로 한 자리별 칸. 자리에 칸이 없을 수도 있다.
+  final Map<HexOffset, MapCell> cells;
 }
