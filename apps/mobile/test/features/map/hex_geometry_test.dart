@@ -18,8 +18,8 @@ void main() {
     }
   });
 
-  test('가운데 칸의 너비는 화면 너비의 절반쯤이다', () {
-    expect(layout.cellWidth / layout.size.width, closeTo(0.5, 0.01));
+  test('세로로 긴 화면에서 가운데 칸의 너비는 화면 너비의 절반이다', () {
+    expect(layout.cellWidth / layout.size.width, closeTo(0.5, 0.0001));
   });
 
   test('칸의 중심은 그 칸으로 판정된다', () {

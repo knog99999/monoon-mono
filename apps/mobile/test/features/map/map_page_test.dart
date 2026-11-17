@@ -38,7 +38,7 @@ Future<void> _settleRoute(WidgetTester tester) async {
 }
 
 void main() {
-  final layout = HexLayout(_screen);
+  final layout = HexLayout(_screen, topInset: mapTopBarInset);
 
   testWidgets('동네 이름과, 화면에 온전히 보이는 다섯 칸의 이름과 영상 개수를 보여준다', (tester) async {
     await _pumpMap(tester);

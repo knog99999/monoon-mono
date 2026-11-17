@@ -6,6 +6,12 @@ import 'widgets/cell_tile.dart';
 import 'widgets/hex_geometry.dart';
 import 'widgets/map_backdrop.dart';
 
+const double _topBarMargin = 8;
+const double _topBarHeight = 44;
+
+/// 위쪽 바가 차지하는 높이. 칸이 바에 가려지지 않도록 이만큼 아래에서부터 칸을 놓는다.
+const double mapTopBarInset = _topBarMargin + _topBarHeight + _topBarMargin;
+
 /// 지도 탭. 내 칸과 주변 여섯 칸을 보여준다.
 ///
 /// 줌은 고정이고 지도를 움직일 수 없다. 규칙의 정본은 `docs/function-spec/map.md`다.
@@ -27,7 +33,7 @@ class MapPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final layout = HexLayout(constraints.biggest);
+        final layout = HexLayout(constraints.biggest, topInset: mapTopBarInset);
 
         return Stack(
           children: [
@@ -59,9 +65,10 @@ class MapPage extends StatelessWidget {
               ),
             ),
             Positioned(
-              top: 8,
+              top: _topBarMargin,
               left: 14,
               right: 14,
+              height: _topBarHeight,
               child: _TopBar(areaName: neighborhood.areaName),
             ),
           ],
@@ -80,7 +87,6 @@ class _TopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      height: 44,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         color: scheme.surface,
