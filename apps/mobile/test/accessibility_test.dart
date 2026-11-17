@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/app.dart';
-import 'package:monoon/features/cell/cell_page.dart';
+import 'package:monoon/features/video/video_viewer_page.dart';
 import 'package:monoon/shell/monoon_tab_bar.dart';
 import 'package:monoon/theme/accent.dart';
 
@@ -80,7 +80,7 @@ void main() {
     tester.semantics.tap(find.semantics.byLabel('서울숲 칸, 영상 128개'));
     await _settle(tester);
 
-    expect(find.byType(CellPage), findsOneWidget);
+    expect(find.byType(VideoViewerPage), findsOneWidget);
     expect(find.text('서울숲 칸'), findsOneWidget);
 
     handle.dispose();

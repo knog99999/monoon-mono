@@ -1,39 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:monoon/features/cell/cell_page.dart';
 import 'package:monoon/features/map/data/sample_neighborhood.dart';
 import 'package:monoon/features/map/map_page.dart';
 import 'package:monoon/features/map/widgets/cell_tile.dart';
 import 'package:monoon/features/map/widgets/hex_geometry.dart';
 import 'package:monoon/features/map/widgets/rising_posts.dart';
-import 'package:monoon/theme/accent.dart';
-import 'package:monoon/theme/app_theme.dart';
+import 'package:monoon/features/video/video_viewer_page.dart';
+
+import '../../support/test_app.dart';
 
 const _screen = Size(390, 700);
 
 Future<void> _pumpMap(WidgetTester tester, {bool reduceMotion = false}) async {
-  tester.view.physicalSize = _screen;
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
-
-  await tester.pumpWidget(
-    MaterialApp(
-      theme: buildAppTheme(AccentPreset.pink),
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
-        child: child!,
-      ),
-      home: Scaffold(body: MapPage(neighborhood: sampleNeighborhood, seed: 1)),
-    ),
+  await pumpScreen(
+    tester,
+    Scaffold(body: MapPage(neighborhood: sampleNeighborhood, seed: 1)),
+    size: _screen,
+    reduceMotion: reduceMotion,
   );
-}
-
-/// 화면 전환이 끝날 만큼 시간을 보낸다.
-///
-/// 지도에는 끝나지 않는 움직임이 있어서 pumpAndSettle을 쓸 수 없다.
-Future<void> _settleRoute(WidgetTester tester) async {
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 500));
 }
 
 void main() {
@@ -71,26 +55,29 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('^금호 칸')), findsNothing);
   });
 
-  testWidgets('일부만 보이는 바깥 칸도 누르면 그 칸의 페이지가 열린다', (tester) async {
+  testWidgets('일부만 보이는 바깥 칸도 누르면 그 칸의 영상이 열린다', (tester) async {
     await _pumpMap(tester);
 
     // 화면 맨 아래에 윗부분만 보이는 칸.
     final south = layout.centerOf(HexOffset.south);
     await tester.tapAt(Offset(south.dx, _screen.height - 20));
-    await _settleRoute(tester);
+    await settle(tester);
 
     expect(find.text('압구정 칸'), findsOneWidget);
   });
 
-  testWidgets('칸을 누르면 그 칸의 페이지가 열린다', (tester) async {
+  testWidgets('칸을 누르면 목록을 거치지 않고 그 칸의 영상이 바로 열린다', (tester) async {
     await _pumpMap(tester);
 
     await tester.tapAt(layout.centerOf(HexOffset.southEast));
-    await _settleRoute(tester);
+    await settle(tester);
 
-    expect(find.byType(CellPage), findsOneWidget);
+    expect(find.byType(VideoViewerPage), findsOneWidget);
     expect(find.text('한강공원 칸'), findsOneWidget);
-    expect(find.text('영상 210개'), findsOneWidget);
+    expect(find.text('최근 24시간 · 영상 210개'), findsOneWidget);
+    // 이 칸에 가장 최근에 올린 사람의 영상부터 재생한다.
+    expect(find.text('J님'), findsOneWidget);
+    expect(find.text('7시 한강 러닝 같이 하실 분'), findsOneWidget);
   });
 
   testWidgets('누른 곳은 사각형이 아니라 육각형 모양으로 판정한다', (tester) async {
@@ -100,7 +87,7 @@ void main() {
     final center = layout.centerOf(HexOffset.center);
     final northWest = layout.centerOf(HexOffset.northWest);
     await tester.tapAt(northWest + (center - northWest) * 0.45);
-    await _settleRoute(tester);
+    await settle(tester);
 
     expect(find.text('서울숲 칸'), findsOneWidget);
   });
@@ -115,7 +102,7 @@ void main() {
     final chips = find.byType(RisingPostChip);
     expect(chips, findsWidgets);
 
-    // 떠오르는 글을 눌러도 글이 아니라 그 글이 있는 칸의 페이지가 열린다.
+    // 떠오르는 글을 눌러도 그 글이 아니라, 그 글이 있는 칸의 영상이 처음부터 열린다.
     // 위쪽 바에 가려지거나 화면 밖에 있는 글은 누를 수 없으니 화면 안의 글을 고른다.
     final area = Rect.fromLTRB(
       0,
@@ -129,9 +116,9 @@ void main() {
     ].firstWhere(area.contains);
     final slot = layout.offsetAt(chipCenter)!;
     await tester.tapAt(chipCenter);
-    await _settleRoute(tester);
+    await settle(tester);
 
-    expect(find.byType(CellPage), findsOneWidget);
+    expect(find.byType(VideoViewerPage), findsOneWidget);
     expect(
       find.text('${sampleNeighborhood.cells[slot]!.name} 칸'),
       findsOneWidget,

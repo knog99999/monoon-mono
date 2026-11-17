@@ -1,0 +1,78 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:monoon/features/video/like_controller.dart';
+import 'package:monoon/features/video/model/video_post.dart';
+import 'package:monoon/theme/accent.dart';
+import 'package:monoon/theme/app_theme.dart';
+
+/// 테스트에서 시각을 고정할 때 쓰는 기준 시각.
+final testNow = DateTime(2026, 11, 17, 18);
+
+var _nextId = 0;
+
+/// 테스트용 영상이 기본으로 속하는 칸.
+const testCellId = 'cell';
+
+/// [minutesAgo]분 전에 올라온 테스트용 영상.
+///
+/// 닉네임이 같으면 같은 사람으로 본다.
+VideoPost testVideo(
+  String caption, {
+  int likes = 0,
+  String author = '가',
+  int minutesAgo = 10,
+  String cellId = testCellId,
+  String areaName = '성수1가',
+}) => VideoPost(
+  id: 'test-video-${_nextId++}',
+  authorId: 'user-$author',
+  author: author,
+  caption: caption,
+  postedAt: testNow.subtract(Duration(minutes: minutesAgo)),
+  likes: likes,
+  cellId: cellId,
+  areaName: areaName,
+);
+
+/// 화면 하나를 앱과 같은 테마와 좋아요 상태 아래에 띄운다.
+///
+/// 폰 크기의 세로 화면으로 맞춘다.
+Future<LikeController> pumpScreen(
+  WidgetTester tester,
+  Widget home, {
+  Size size = const Size(390, 700),
+  bool reduceMotion = false,
+  LikeController? likes,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
+  final controller = likes ?? LikeController();
+  addTearDown(controller.dispose);
+
+  await tester.pumpWidget(
+    LikeScope(
+      controller: controller,
+      child: MaterialApp(
+        theme: buildAppTheme(AccentPreset.pink),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(disableAnimations: reduceMotion),
+          child: child!,
+        ),
+        home: home,
+      ),
+    ),
+  );
+  return controller;
+}
+
+/// 화면 전환이 끝날 만큼 시간을 보낸다.
+///
+/// 지도와 영상 화면에는 끝나지 않는 움직임이 있어서 pumpAndSettle을 쓸 수 없다.
+Future<void> settle(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+}
