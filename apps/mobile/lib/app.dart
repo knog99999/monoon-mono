@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'features/location/device_place_locator.dart';
+import 'features/location/location_gate.dart';
+import 'features/location/my_place.dart';
 import 'features/map/data/sample_neighborhood.dart';
 import 'features/map/neighborhood_store.dart';
 import 'features/post/camera_video_recorder.dart';
@@ -21,6 +24,7 @@ class MonoonApp extends StatefulWidget {
     this.recorderFactory,
     this.previewBuilder,
     this.playbackFactory,
+    this.placeLocator,
   });
 
   /// 영상을 찍을 장치를 만든다. 주지 않으면 기기의 카메라를 쓴다.
@@ -33,6 +37,9 @@ class MonoonApp extends StatefulWidget {
   /// 영상 화면에서 영상을 재생할 장치를 만든다. 주지 않으면 기기의 재생 장치를 쓴다.
   final VideoPlaybackFactory? playbackFactory;
 
+  /// 내가 있는 칸을 알아낸다. 주지 않으면 기기의 위치를 쓴다.
+  final PlaceLocator? placeLocator;
+
   @override
   State<MonoonApp> createState() => _MonoonAppState();
 }
@@ -41,14 +48,31 @@ class _MonoonAppState extends State<MonoonApp> {
   final _accent = ValueNotifier<AccentPreset>(AccentPreset.pink);
   final _likes = LikeController();
   final _seen = SeenVideos();
-  final _store = NeighborhoodStore(sampleNeighborhood);
+  late final PlaceLocator _locator =
+      widget.placeLocator ?? DevicePlaceLocator();
+
+  /// 지도에 보여줄 동네. 내가 있는 칸을 알고 나서 만든다.
+  NeighborhoodStore? _store;
 
   @override
   void dispose() {
     _accent.dispose();
     _likes.dispose();
-    _store.dispose();
+    _store?.dispose();
     super.dispose();
+  }
+
+  /// 내가 있는 칸을 가운데 둔 동네를 보여준다.
+  ///
+  /// 서버를 붙이기 전이라 둘레의 칸과 영상은 예시 데이터다.
+  void _showPlace(MyPlace place) {
+    final neighborhood = sampleNeighborhoodAt(place);
+    final store = _store;
+    if (store == null) {
+      _store = NeighborhoodStore(neighborhood);
+    } else {
+      store.show(neighborhood);
+    }
   }
 
   @override
@@ -66,13 +90,17 @@ class _MonoonAppState extends State<MonoonApp> {
               title: 'monoon',
               debugShowCheckedModeBanner: false,
               theme: buildAppTheme(preset),
-              home: HomeShell(
-                accent: preset,
-                onAccentChanged: (next) => _accent.value = next,
-                store: _store,
-                recorderFactory:
-                    widget.recorderFactory ?? CameraVideoRecorder.new,
-                previewBuilder: widget.previewBuilder,
+              home: LocationGate(
+                locator: _locator,
+                onPlaceChanged: _showPlace,
+                builder: (context) => HomeShell(
+                  accent: preset,
+                  onAccentChanged: (next) => _accent.value = next,
+                  store: _store!,
+                  recorderFactory:
+                      widget.recorderFactory ?? CameraVideoRecorder.new,
+                  previewBuilder: widget.previewBuilder,
+                ),
               ),
             ),
           ),

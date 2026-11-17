@@ -10,6 +10,9 @@ dependencies:
   camera: ^0.12.2
   flutter:
     sdk: flutter
+  geocoding: ^5.0.1
+  geolocator: ^14.1.2
+  h3_flutter: ^0.8.0
   video_player: ^2.14.1
 
 dev_dependencies:

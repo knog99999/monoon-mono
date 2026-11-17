@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:monoon/features/location/my_place.dart';
+import 'package:monoon/features/map/data/sample_neighborhood.dart';
 import 'package:monoon/features/map/model/map_cell.dart';
 import 'package:monoon/features/map/neighborhood_store.dart';
 import 'package:monoon/features/map/widgets/hex_geometry.dart';
@@ -123,6 +125,159 @@ void main() {
     );
 
     expect(notified, 1);
+  });
+
+  group('내가 있는 칸이 바뀌면', () {
+    Neighborhood elsewhere() => Neighborhood(
+      areaName: '삼평동',
+      cells: {
+        HexOffset.center: MapCell(
+          id: 'pangyo',
+          name: '삼평동',
+          videoCount: 3,
+          posts: [testVideo('판교 영상', cellId: 'pangyo')],
+        ),
+      },
+    );
+
+    test('새 동네를 보여주고 듣는 쪽에 알린다', () {
+      final store = NeighborhoodStore(_neighborhood());
+      addTearDown(store.dispose);
+      var notified = 0;
+      store.addListener(() => notified++);
+
+      store.show(elsewhere());
+
+      expect(store.neighborhood.areaName, '삼평동');
+      expect(store.myCell.id, 'pangyo');
+      expect(store.myCell.name, '삼평동');
+      expect(notified, 1);
+    });
+
+    test('이전 칸에서 올린 내 영상은 새 칸에 끼워 넣지 않는다', () {
+      final store = NeighborhoodStore(_neighborhood());
+      addTearDown(store.dispose);
+      final before = store.addMyVideo(
+        filePath: '/a.mp4',
+        length: Duration.zero,
+        caption: '성수에서',
+      );
+
+      store.show(elsewhere());
+
+      expect(store.myCell.videoCount, 3);
+      expect(store.myCell.posts.map((p) => p.caption), ['판교 영상']);
+      // 찍은 순간의 칸과 동 이름은 그대로다.
+      expect(before.cellId, 'center');
+      expect(before.areaName, '성수2가');
+    });
+
+    test('이전 칸에서 올린 내 영상도 내 영상을 모아 볼 때는 보인다', () {
+      final store = NeighborhoodStore(_neighborhood());
+      addTearDown(store.dispose);
+      final before = store.addMyVideo(
+        filePath: '/a.mp4',
+        length: Duration.zero,
+        caption: '성수에서',
+      );
+
+      store.show(elsewhere());
+      final after = store.addMyVideo(
+        filePath: '/b.mp4',
+        length: Duration.zero,
+        caption: '판교에서',
+      );
+
+      expect(after.cellId, 'pangyo');
+      expect(after.areaName, '삼평동');
+      expect(store.myCell.videoCount, 4);
+      expect(store.myCell.posts.first, after);
+      expect(
+        store.neighborhood.recentBy(myAuthorId),
+        unorderedEquals([before, after]),
+      );
+    });
+
+    test('원래 칸으로 돌아오면 거기서 올린 내 영상이 다시 내 칸에 보인다', () {
+      final store = NeighborhoodStore(_neighborhood());
+      addTearDown(store.dispose);
+      final video = store.addMyVideo(
+        filePath: '/a.mp4',
+        length: Duration.zero,
+        caption: '성수에서',
+      );
+
+      store.show(elsewhere());
+      store.show(_neighborhood());
+
+      expect(store.myCell.posts.first, video);
+      expect(store.myCell.videoCount, 87);
+    });
+  });
+
+  group('예시 동네', () {
+    const place = MyPlace(
+      cellId: '8830e1d8c9fffff',
+      cellName: '삼평동',
+      areaName: '삼평동',
+    );
+
+    test('내 칸의 구분값과 이름, 동 이름은 내가 있는 곳을 따른다', () {
+      final neighborhood = sampleNeighborhoodAt(place);
+      final center = neighborhood.cells[HexOffset.center]!;
+
+      expect(neighborhood.areaName, '삼평동');
+      expect(center.id, '8830e1d8c9fffff');
+      expect(center.name, '삼평동');
+    });
+
+    test('내 칸의 영상은 내 칸에서 올린 영상으로 표시된다', () {
+      final center = sampleNeighborhoodAt(place).cells[HexOffset.center]!;
+
+      expect(center.posts, isNotEmpty);
+      for (final post in center.posts) {
+        expect(post.cellId, '8830e1d8c9fffff');
+        expect(post.areaName, '삼평동');
+      }
+    });
+
+    test('둘레의 칸과 영상은 예시 그대로다', () {
+      final neighborhood = sampleNeighborhoodAt(place);
+
+      expect(neighborhood.cells, hasLength(sampleNeighborhood.cells.length));
+      for (final slot in sampleNeighborhood.cells.keys) {
+        if (slot == HexOffset.center) continue;
+        expect(neighborhood.cells[slot], same(sampleNeighborhood.cells[slot]));
+      }
+      expect(neighborhood.elsewhere, same(sampleNeighborhood.elsewhere));
+    });
+
+    test('다시 만들어도 영상을 구분하는 값이 같아서 좋아요와 본 기록이 이어진다', () {
+      final first = sampleNeighborhoodAt(place).cells[HexOffset.center]!;
+      final again = sampleNeighborhoodAt(place).cells[HexOffset.center]!;
+
+      expect(
+        again.posts.map((p) => p.id).toList(),
+        first.posts.map((p) => p.id).toList(),
+      );
+      expect(
+        first.posts.map((p) => p.id).toList(),
+        sampleNeighborhood.cells[HexOffset.center]!.posts
+            .map((p) => p.id)
+            .toList(),
+      );
+    });
+
+    test('예시로 쓰는 곳을 넣으면 원래 예시 동네와 같다', () {
+      final neighborhood = sampleNeighborhoodAt(samplePlace);
+      final center = neighborhood.cells[HexOffset.center]!;
+      final original = sampleNeighborhood.cells[HexOffset.center]!;
+
+      expect(neighborhood.areaName, sampleNeighborhood.areaName);
+      expect(center.id, original.id);
+      expect(center.name, original.name);
+      expect(center.videoCount, original.videoCount);
+    });
   });
 
   test('내가 올린 영상도 한 사람의 영상으로 모아 볼 수 있다', () {

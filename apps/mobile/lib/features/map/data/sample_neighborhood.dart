@@ -1,8 +1,51 @@
+import '../../location/my_place.dart';
 import '../../video/model/video_post.dart';
 import '../model/map_cell.dart';
 import '../widgets/hex_geometry.dart';
 
-/// 서버와 위치를 붙이기 전까지 지도에 보여줄 예시 데이터.
+/// 예시 동네에서 내가 있는 곳. 위치를 쓸 수 없는 곳(테스트)에서 쓴다.
+const samplePlace = MyPlace(
+  cellId: 'sample-center',
+  cellName: '성수역',
+  areaName: '성수2가',
+);
+
+/// [place]를 가운데 둔 예시 동네.
+///
+/// 내 칸의 구분값과 이름, 동 이름만 실제 위치를 따르고, 둘레의 칸과 영상은 예시 그대로다.
+/// 영상을 구분하는 값은 몇 번을 만들어도 같아서, 좋아요와 본 영상 기록이 유지된다.
+Neighborhood sampleNeighborhoodAt(MyPlace place) {
+  final center = sampleNeighborhood.cells[HexOffset.center]!;
+  return Neighborhood(
+    areaName: place.areaName,
+    elsewhere: sampleNeighborhood.elsewhere,
+    cells: {
+      ...sampleNeighborhood.cells,
+      HexOffset.center: MapCell(
+        id: place.cellId,
+        name: place.cellName,
+        videoCount: center.videoCount,
+        posts: [
+          for (final post in center.posts)
+            VideoPost(
+              id: post.id,
+              authorId: post.authorId,
+              author: post.author,
+              caption: post.caption,
+              postedAt: post.postedAt,
+              likes: post.likes,
+              cellId: place.cellId,
+              areaName: place.areaName,
+              length: post.length,
+              filePath: post.filePath,
+            ),
+        ],
+      ),
+    },
+  );
+}
+
+/// 서버를 붙이기 전까지 지도에 보여줄 예시 데이터.
 ///
 /// 내 칸에서 두 칸 거리까지 열아홉 칸이다. 실제 데이터가 들어오면 이 파일을 지운다.
 ///
