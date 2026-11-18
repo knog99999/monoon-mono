@@ -74,7 +74,7 @@ Supabase의 스키마와 규칙은 대시보드에서 손으로 바꾸지 않고
 
 | 값 | 두는 곳 | 커밋 |
 | --- | --- | --- |
-| Supabase 주소와 공개 키, 네이버 지도 키 | `apps/mobile/.env.dev` 같은 환경 파일. 실행할 때 `--dart-define-from-file`로 넘긴다 | 하지 않는다. `.gitignore`가 이미 막고 있다 |
+| Supabase 주소와 공개 키, 네이버 지도 키, 공공데이터포털 인증키 | `apps/mobile/.env.dev` 같은 환경 파일. 실행할 때 `--dart-define-from-file`로 넘긴다 | 하지 않는다. `.gitignore`가 이미 막고 있다 |
 | 어떤 값이 필요한지 | `apps/mobile/.env.example`. 이름만 있고 값은 비어 있다 | 한다 |
 | Supabase 관리자 키, 소셜 로그인 비밀 키 | Supabase 대시보드에만 둔다. 앱과 저장소에 넣지 않는다 | 하지 않는다 |
 
