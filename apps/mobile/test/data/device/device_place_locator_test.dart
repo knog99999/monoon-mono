@@ -365,4 +365,18 @@ void main() {
       expect(areaNameFrom([address(subLocality: '  ', street: '')]), isNull);
     });
   });
+
+  group('칸 격자', () {
+    test('기기 위치로 찾은 칸과 장소 태그의 칸은 같은 격자의 칸 번호다', () async {
+      final id = await gridCellOf(37.5445, 127.0560);
+      expect(id, startsWith('g1_'));
+
+      final center = await gridCenterOf(id);
+      expect(await gridCellOf(center.latitude, center.longitude), id);
+    });
+
+    test('칸 번호가 아니면 가운데 좌표를 구할 때 FormatException을 던진다', () {
+      expect(gridCenterOf('sample-center'), throwsFormatException);
+    });
+  });
 }

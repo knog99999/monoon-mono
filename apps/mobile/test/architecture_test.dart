@@ -23,7 +23,6 @@ const _packageLayers = <String, Set<String>>{
   'supabase_flutter': {'data', 'app'},
   'geolocator': {'data'},
   'geocoding': {'data'},
-  'h3_flutter': {'data'},
   'riverpod': {'app', 'features'},
   'flutter_riverpod': {'app', 'features'},
   'go_router': {'app', 'features'},
