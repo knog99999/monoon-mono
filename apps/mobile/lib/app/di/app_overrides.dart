@@ -4,6 +4,8 @@ import 'package:monoon/data/sample/sample_comment_repository.dart';
 import 'package:monoon/data/sample/sample_like_repository.dart';
 import 'package:monoon/data/sample/sample_neighbor_repository.dart';
 import 'package:monoon/data/sample/sample_neighborhood_repository.dart';
+import 'package:monoon/data/sample/sample_notification_repository.dart';
+import 'package:monoon/data/sample/sample_reactions.dart';
 import 'package:monoon/data/sample/sample_seen_repository.dart';
 import 'package:monoon/domain/entities/my_place.dart';
 import 'package:monoon/domain/failures/locate_failure.dart';
@@ -11,16 +13,19 @@ import 'package:monoon/domain/repositories/comment_repository.dart';
 import 'package:monoon/domain/repositories/like_repository.dart';
 import 'package:monoon/domain/repositories/neighbor_repository.dart';
 import 'package:monoon/domain/repositories/neighborhood_repository.dart';
+import 'package:monoon/domain/repositories/notification_repository.dart';
 import 'package:monoon/domain/repositories/place_locator.dart';
 import 'package:monoon/domain/repositories/seen_repository.dart';
 import 'package:monoon/domain/usecases/comments.dart';
 import 'package:monoon/domain/usecases/likes.dart';
 import 'package:monoon/domain/usecases/neighborhood.dart';
 import 'package:monoon/domain/usecases/neighbors.dart';
+import 'package:monoon/domain/usecases/notifications.dart';
 import 'package:monoon/domain/usecases/open_cell.dart';
 import 'package:monoon/domain/usecases/seen.dart';
 import 'package:monoon/features/location/providers/location_providers.dart';
 import 'package:monoon/features/map/providers/map_providers.dart';
+import 'package:monoon/features/notifications/providers/notification_providers.dart';
 import 'package:monoon/features/posting/providers/posting_providers.dart';
 import 'package:monoon/features/posting/recorder/camera_video_recorder.dart';
 import 'package:monoon/features/posting/widgets/recorded_video_preview.dart';
@@ -35,18 +40,32 @@ import 'package:monoon/features/viewing/providers/viewing_providers.dart';
 /// 테스트는 같은 provider에 가짜를 연결한다(`test/support/fake_overrides.dart`).
 ///
 /// 서버를 붙이기 전이라 저장소는 예시 구현이다. 서버를 붙이면 여기서 바꿔 끼운다.
-final List<Override> appOverrides = [
-  ...deviceOverrides(neighborhood: _sampleNeighborhood),
-  ...useCaseOverrides(
-    neighborhood: _sampleNeighborhood,
-    likes: SampleLikeRepository(),
-    seen: SampleSeenRepository(),
-    comments: SampleCommentRepository(),
-    neighbors: SampleNeighborRepository(),
-  ),
-];
+final List<Override> appOverrides = _sampleApp();
 
-final _sampleNeighborhood = SampleNeighborhoodRepository();
+List<Override> _sampleApp() {
+  final neighborhood = SampleNeighborhoodRepository();
+  final comments = SampleCommentRepository();
+  final notifications = SampleNotificationRepository();
+  // 내가 영상을 올리면 예시 사용자가 좋아요와 댓글을 달고 알림을 보낸다.
+  // 앱이 떠 있는 동안 계속 지켜보므로 끄지 않는다.
+  SampleReactions(
+    neighborhood: neighborhood,
+    comments: comments,
+    notifications: notifications,
+  ).start();
+
+  return [
+    ...deviceOverrides(neighborhood: neighborhood),
+    ...useCaseOverrides(
+      neighborhood: neighborhood,
+      likes: SampleLikeRepository(),
+      seen: SampleSeenRepository(),
+      comments: comments,
+      neighbors: SampleNeighborRepository(),
+      notifications: notifications,
+    ),
+  ];
+}
 
 /// 기기 장치. 테스트는 이 대신 가짜 장치를 연결한다.
 List<Override> deviceOverrides({
@@ -72,6 +91,7 @@ List<Override> useCaseOverrides({
   required SeenRepository seen,
   required CommentRepository comments,
   required NeighborRepository neighbors,
+  required NotificationRepository notifications,
 }) => [
   mapWatchNeighborhoodProvider.overrideWithValue(
     WatchNeighborhood(neighborhood),
@@ -95,6 +115,15 @@ List<Override> useCaseOverrides({
   socialWatchNeighborsProvider.overrideWithValue(WatchNeighbors(neighbors)),
   watchNeighborFeedProvider.overrideWithValue(
     WatchNeighborFeed(neighbors: neighbors, neighborhood: neighborhood),
+  ),
+  watchNotificationsProvider.overrideWithValue(
+    WatchNotifications(notifications),
+  ),
+  watchUnreadNotificationCountProvider.overrideWithValue(
+    WatchUnreadNotificationCount(notifications),
+  ),
+  markNotificationsReadProvider.overrideWithValue(
+    MarkNotificationsRead(notifications),
   ),
 ];
 

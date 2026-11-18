@@ -7,11 +7,14 @@ import 'package:monoon/app/app.dart';
 import 'package:monoon/app/shell/monoon_tab_bar.dart';
 import 'package:monoon/core/navigation/routes.dart';
 import 'package:monoon/data/sample/sample_neighborhood.dart';
+import 'package:monoon/data/sample/sample_notification_repository.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
 import 'package:monoon/designsystem/widgets/glass_surface.dart';
 import 'package:monoon/domain/entities/my_place.dart';
+import 'package:monoon/domain/entities/app_notification.dart';
 import 'package:monoon/domain/failures/locate_failure.dart';
 import 'package:monoon/features/map/screens/map_page.dart';
+import 'package:monoon/features/notifications/screens/notifications_tab.dart';
 import 'package:monoon/features/social/screens/neighbors_tab.dart';
 import 'package:monoon/features/viewing/screens/cell_screen.dart';
 
@@ -41,8 +44,16 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 /// 카메라와 영상 재생 장치 없이 앱 전체를 띄운다.
-Widget _app({FakePlaybacks? playbacks, FakeLocator? locator}) => ProviderScope(
-  overrides: fakeOverrides(playbackFactory: playbacks?.call, locator: locator),
+Widget _app({
+  FakePlaybacks? playbacks,
+  FakeLocator? locator,
+  SampleNotificationRepository? notifications,
+}) => ProviderScope(
+  overrides: fakeOverrides(
+    playbackFactory: playbacks?.call,
+    locator: locator,
+    notifications: notifications,
+  ),
   child: const MonoonApp(),
 );
 
@@ -51,8 +62,11 @@ Future<void> _pumpApp(
   WidgetTester tester, {
   FakePlaybacks? playbacks,
   FakeLocator? locator,
+  SampleNotificationRepository? notifications,
 }) async {
-  await tester.pumpWidget(_app(playbacks: playbacks, locator: locator));
+  await tester.pumpWidget(
+    _app(playbacks: playbacks, locator: locator, notifications: notifications),
+  );
   // 위치를 확인하고, 그다음 차례에 저장소에서 동네를 받아 온다.
   await tester.pump();
   await tester.pump();
@@ -243,6 +257,82 @@ void main() {
     });
   });
 
+  group('알림', () {
+    NeighborNotification unread() => NeighborNotification(
+      id: 'n',
+      receivedAt: DateTime.now(),
+      actorId: 'sample-user-J',
+      actorName: 'J',
+    );
+
+    testWidgets('읽지 않은 알림이 있으면 알림 탭에 점이 찍히고, 알림 탭을 열면 사라진다', (tester) async {
+      final notifications = SampleNotificationRepository(seed: false)
+        ..receive(unread());
+      await _pumpApp(tester, notifications: notifications);
+
+      expect(find.byKey(const Key('tab-badge')), findsOneWidget);
+      expect(find.bySemanticsLabel('알림, 새 소식 있음'), findsOneWidget);
+
+      await tester.tap(find.text('알림'));
+      await _settle(tester);
+
+      expect(find.byType(NotificationsTab), findsOneWidget);
+      expect(find.text('J님이 나를 이웃으로 추가했어요'), findsOneWidget);
+      expect(find.byKey(const Key('tab-badge')), findsNothing);
+    });
+
+    testWidgets('알림에서 연 영상을 보는 동안 온 알림은 읽지 않은 채로 남고, 목록으로 돌아오면 읽는다', (
+      tester,
+    ) async {
+      final notifications = SampleNotificationRepository(seed: false)
+        ..receive(
+          HotCellNotification(
+            id: 'hot',
+            receivedAt: DateTime.now(),
+            read: true,
+            cellId: 'sample-se',
+            cellName: '한강공원',
+          ),
+        );
+      await _pumpApp(tester, notifications: notifications);
+      await tester.tap(find.text('알림'));
+      await _settle(tester);
+
+      await tester.tap(find.text('한강공원 칸에 영상이 몰리고 있어요'));
+      await _settle(tester);
+      expect(find.byType(CellScreen), findsOneWidget);
+
+      // 영상을 보는 동안 새 알림이 온다. 목록은 영상에 가려져 보이지 않는다.
+      notifications.receive(unread());
+      await tester.pump();
+      await tester.pump();
+      expect(
+        (await notifications.watch().first).firstWhere((n) => n.id == 'n').read,
+        isFalse,
+      );
+
+      // 목록으로 돌아오면 그때 읽은 것으로 치고, 새 알림으로 구분한다.
+      await tester.tap(find.byTooltip('지도로 돌아가기'));
+      await _settle(tester);
+      expect(find.byType(CellScreen), findsNothing);
+      expect((await notifications.watch().first).every((n) => n.read), isTrue);
+      expect(find.bySemanticsLabel(RegExp('^새 알림, J님')), findsOneWidget);
+    });
+
+    testWidgets('다른 탭을 보는 동안 온 알림은 읽지 않은 채로 남아 점이 찍힌다', (tester) async {
+      final notifications = SampleNotificationRepository(seed: false);
+      await _pumpApp(tester, notifications: notifications);
+      expect(find.byKey(const Key('tab-badge')), findsNothing);
+
+      notifications.receive(unread());
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byKey(const Key('tab-badge')), findsOneWidget);
+      expect((await notifications.watch().first).single.read, isFalse);
+    });
+  });
+
   group('떠 있는 하단 바', () {
     testWidgets('지도는 바 뒤까지 이어진다', (tester) async {
       await _pumpApp(tester);
@@ -355,6 +445,15 @@ void main() {
     test('칸의 구분값에 경로에 쓸 수 없는 글자가 있어도 경로가 깨지지 않는다', () {
       expect(Routes.cell('8830e1d8c9fffff'), '/cells/8830e1d8c9fffff');
       expect(Routes.cell('a/b c'), '/cells/a%2Fb%20c');
+    });
+
+    test('한 사람의 영상 경로에는 처음 볼 영상과 댓글 창을 열어 둘지를 붙인다', () {
+      expect(Routes.person('a/b'), '/people/a%2Fb');
+      expect(Routes.person('a', videoId: 'v 1'), '/people/a?video=v+1');
+      expect(
+        Routes.person('a', videoId: 'v', showComments: true),
+        '/people/a?video=v&comments=1',
+      );
     });
   });
 

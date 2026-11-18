@@ -104,6 +104,30 @@ class SampleCommentRepository implements CommentRepository {
     return _toComment(stored);
   }
 
+  /// 다른 사람이 [videoId]에 단 댓글을 받는다.
+  ///
+  /// 서버를 붙이기 전에 예시 사용자의 반응을 흉내 낼 때 쓴다([SampleReactions](sample_reactions.dart)).
+  Comment receive({
+    required String videoId,
+    required String authorId,
+    required String author,
+    required String text,
+    required DateTime now,
+  }) {
+    final stored = _Stored(
+      id: 'sample-comment-${_nextId++}',
+      videoId: videoId,
+      authorId: authorId,
+      author: author,
+      text: text,
+      postedAt: now,
+      likes: 0,
+    );
+    _byVideo.putIfAbsent(videoId, () => []).add(stored);
+    _changes.add(null);
+    return _toComment(stored);
+  }
+
   @override
   Future<void> delete(String commentId) async {
     for (final comments in _byVideo.values) {

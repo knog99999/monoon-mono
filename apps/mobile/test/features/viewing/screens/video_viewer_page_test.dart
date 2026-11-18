@@ -664,6 +664,56 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
     }
 
+    testWidgets('처음부터 댓글 창을 열어 두라고 하면, 열린 동안 영상이 멈춰 있다가 닫으면 재생한다', (
+      tester,
+    ) async {
+      await pumpScreen(
+        tester,
+        VideoViewerPage(
+          cellId: testCellId,
+          cellName: '서울숲',
+          videoCount: 4,
+          stories: [_su, _on],
+          now: testNow,
+          showCommentsOnOpen: true,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('아직 댓글이 없어요'), findsOneWidget);
+      // 창이 떠 있는 동안에는 5초가 지나도 다음 영상으로 넘어가지 않는다.
+      await tester.pump(const Duration(seconds: 6));
+      await closeComments(tester);
+      expect(find.text('벚꽃 거의 다 폈어요'), findsOneWidget);
+
+      // 닫으면 처음부터 재생해, 5초 뒤에 다음 영상으로 넘어간다.
+      await _watchToEnd(tester);
+      expect(find.text('사슴 봤어요'), findsOneWidget);
+    });
+
+    testWidgets('처음에 연 댓글 창은 다른 사람으로 넘겼다 돌아와도 다시 열리지 않는다', (tester) async {
+      await pumpScreen(
+        tester,
+        VideoViewerPage(
+          cellId: testCellId,
+          cellName: '서울숲',
+          videoCount: 4,
+          stories: [_su, _on],
+          now: testNow,
+          showCommentsOnOpen: true,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      await closeComments(tester);
+
+      await _swipe(tester, toNext: true);
+      await _swipe(tester, toNext: false);
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('벚꽃 거의 다 폈어요'), findsOneWidget);
+      expect(find.text('아직 댓글이 없어요'), findsNothing);
+    });
+
     testWidgets('댓글 버튼 아래에 그 영상의 댓글 수를 보여준다', (tester) async {
       final handle = tester.ensureSemantics();
       final comments = SampleCommentRepository(seed: false);

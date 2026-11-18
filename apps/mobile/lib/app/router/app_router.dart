@@ -27,6 +27,7 @@ GoRouter buildAppRouter({required WidgetBuilder home}) => GoRouter(
           builder: (context, state) => PersonScreen(
             authorId: state.pathParameters['authorId']!,
             videoId: state.uri.queryParameters['video'],
+            showComments: state.uri.queryParameters['comments'] == '1',
           ),
         ),
       ],

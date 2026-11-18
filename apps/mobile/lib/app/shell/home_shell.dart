@@ -2,11 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:monoon/app/shell/monoon_tab_bar.dart';
-import 'package:monoon/app/shell/placeholder_page.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
 import 'package:monoon/domain/entities/my_place.dart';
 import 'package:monoon/features/map/screens/map_tab.dart';
 import 'package:monoon/features/me/screens/me_page.dart';
+import 'package:monoon/features/notifications/screens/notifications_tab.dart';
+import 'package:monoon/features/notifications/viewmodels/notification_state.dart';
 import 'package:monoon/features/posting/flows/record_and_post.dart';
 import 'package:monoon/features/social/screens/neighbors_tab.dart';
 
@@ -52,6 +53,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    final unread = ref.watch(unreadNotificationCountProvider).value ?? 0;
     return Scaffold(
       // 하단 바가 떠 있으므로 화면을 바 아래까지 펼친다.
       // 이때 바가 차지하는 높이는 화면의 아래쪽 여백으로 전달된다.
@@ -73,12 +75,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             ),
             // 지도 말고는 내용이 하단 바에 가려지지 않게 바 위에서 끝낸다.
             const SafeArea(top: false, child: NeighborsTab()),
-            const SafeArea(
+            SafeArea(
               top: false,
-              child: PlaceholderPage(
-                title: '알림',
-                description: '좋아요, 댓글, 이웃 추가 소식이 보일 자리예요.',
-              ),
+              child: NotificationsTab(active: _tab == MonoonTab.alerts),
             ),
             SafeArea(
               top: false,
@@ -94,6 +93,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         current: _tab,
         onSelected: (tab) => setState(() => _tab = tab),
         onShutter: _recordAndPost,
+        badges: {if (unread > 0) MonoonTab.alerts},
       ),
     );
   }
