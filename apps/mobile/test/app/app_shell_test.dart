@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/app/app.dart';
 import 'package:monoon/app/shell/monoon_tab_bar.dart';
+import 'package:monoon/app/shell/placeholder_page.dart';
 import 'package:monoon/data/sample/sample_neighborhood.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
+import 'package:monoon/designsystem/widgets/glass_surface.dart';
 import 'package:monoon/domain/entities/my_place.dart';
 import 'package:monoon/domain/failures/locate_failure.dart';
 import 'package:monoon/features/map/screens/map_page.dart';
@@ -231,6 +233,48 @@ void main() {
       expect(find.byType(MapPage), findsOneWidget);
       expect(find.text('영상 86'), findsOneWidget);
       expect(find.text('성수역 칸에 올라갔어요'), findsNothing);
+    });
+  });
+
+  group('떠 있는 하단 바', () {
+    testWidgets('지도는 바 뒤까지 이어진다', (tester) async {
+      await _pumpApp(tester);
+
+      final map = tester.getRect(find.byType(MapPage));
+      final bar = tester.getRect(find.byType(GlassSurface).last);
+      final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+
+      expect(map.bottom, screen.height);
+      expect(bar.top, lessThan(map.bottom));
+      expect(bar.bottom, lessThan(screen.height));
+    });
+
+    testWidgets('내 칸의 이름은 바에 가려지지 않는다', (tester) async {
+      await _pumpApp(tester);
+
+      final bar = tester.getRect(find.byType(GlassSurface).last);
+      final myCell = tester.getRect(find.text('성수역 · 내 칸'));
+
+      expect(myCell.bottom, lessThan(bar.top));
+    });
+
+    testWidgets('다른 탭의 내용은 바 위에서 끝난다', (tester) async {
+      await _pumpApp(tester);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(MonoonTabBar),
+          matching: find.text('이웃'),
+        ),
+      );
+      await _settle(tester);
+
+      final bar = tester.getRect(find.byType(GlassSurface).last);
+      final page = tester.getRect(
+        find.widgetWithText(PlaceholderPage, '내가 추가한 이웃의 영상이 모일 자리예요.'),
+      );
+
+      expect(page.bottom, lessThanOrEqualTo(bar.top));
     });
   });
 

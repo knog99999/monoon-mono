@@ -106,6 +106,9 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // 하단 바가 떠 있으므로 화면을 바 아래까지 펼친다.
+      // 이때 바가 차지하는 높이는 화면의 아래쪽 여백으로 전달된다.
+      extendBody: true,
       body: SafeArea(
         bottom: false,
         child: IndexedStack(
@@ -120,17 +123,27 @@ class _HomeShellState extends State<HomeShell> {
                     MapPage(neighborhood: widget.store.neighborhood),
               ),
             ),
-            const PlaceholderPage(
-              title: '이웃',
-              description: '내가 추가한 이웃의 영상이 모일 자리예요.',
+            // 지도 말고는 내용이 하단 바에 가려지지 않게 바 위에서 끝낸다.
+            const SafeArea(
+              top: false,
+              child: PlaceholderPage(
+                title: '이웃',
+                description: '내가 추가한 이웃의 영상이 모일 자리예요.',
+              ),
             ),
-            const PlaceholderPage(
-              title: '알림',
-              description: '좋아요, 댓글, 이웃 추가 소식이 보일 자리예요.',
+            const SafeArea(
+              top: false,
+              child: PlaceholderPage(
+                title: '알림',
+                description: '좋아요, 댓글, 이웃 추가 소식이 보일 자리예요.',
+              ),
             ),
-            MePage(
-              accent: widget.accent,
-              onAccentChanged: widget.onAccentChanged,
+            SafeArea(
+              top: false,
+              child: MePage(
+                accent: widget.accent,
+                onAccentChanged: widget.onAccentChanged,
+              ),
             ),
           ],
         ),
