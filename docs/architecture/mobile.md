@@ -169,6 +169,21 @@ loadCellStoriesProvider.overrideWith(
 - 앱의 연결은 `app/di/app_overrides.dart`, 테스트의 연결은 `test/support/fake_overrides.dart` 한 곳에 모은다. `test/app/di/app_overrides_test.dart`가 기능이 선언한 provider를 둘 다 빠짐없이 연결하는지 본다. 새 provider를 선언하면 세 곳을 함께 고친다.
 - Riverpod 3의 `Override`, `ProviderListenable` 같은 타입은 `package:flutter_riverpod/misc.dart`에 있다.
 
+## 저장소와 유스케이스
+
+지금 있는 저장소 계약이다. 모두 `domain/repositories`에 있고, 지금은 `data/sample`의 예시 구현을 쓴다.
+
+| 계약 | 하는 일 | 지금 구현 | 서버를 붙이면 |
+| --- | --- | --- | --- |
+| `NeighborhoodRepository` | 내가 있는 곳을 가운데 둔 동네를 지켜본다. 내 영상을 올린다 | 예시 동네에 내가 올린 영상을 더한다 | Supabase에서 칸별 영상을 받는다 |
+| `LikeRepository` | 내가 누른 좋아요를 지켜보고, 누르거나 취소한다 | 앱을 실행하는 동안만 기억한다 | 서버에 저장한다 |
+| `SeenRepository` | 내가 본 영상을 기억한다 | 앱을 실행하는 동안만 기억한다 | 미결정. 기기에 저장하는 방안이 유력하다 |
+| `PlaceLocator` | 내가 있는 칸을 알아낸다 | 기기의 위치 | 그대로 |
+
+- 지켜보는 메서드는 `Stream`을 돌려준다. 지켜보기 시작하면 지금 값을 먼저 내고, 바뀔 때마다 새 값을 낸다. 서버를 붙여도 화면 쪽은 바뀌지 않는다.
+- 좋아요처럼 두 기능(지도, 영상 보기)이 함께 보는 상태는 저장소 하나가 들고, 각 기능이 자기 유스케이스로 지켜본다. 한 기능에서 누른 좋아요가 다른 기능에도 바로 보이지만, 두 기능은 서로를 모른다.
+- 유스케이스는 `domain/usecases`에 있다. 재생 순서를 정하는 `OpenCell`처럼 규칙이 있는 것도, 저장소를 그대로 넘기기만 하는 것도 있다.
+
 ## 기기 기능
 
 기기 기능은 돌려주는 것에 따라 자리가 다르다.
@@ -238,20 +253,16 @@ Supabase나 기기의 오류
 ### 1단계: 폴더 (끝남)
 
 파일을 레이어 폴더로 옮기고, 엔티티를 `domain`으로 나누고, import 검사를 넣었다.
-아직 제자리가 아닌 것은 아래와 같고, 2단계에서 옮긴다.
+아직 제자리가 아닌 것은 아래와 같다.
 
-| 지금 있는 곳 | 갈 자리 | 비고 |
+| 지금 있는 곳 | 갈 자리 | 언제 |
 | --- | --- | --- |
-| `features/map/viewmodels/neighborhood_store.dart` | `domain/repositories/`(계약), `data/sample/`(구현), `features/map/viewmodels/` | 셋으로 나눈다 |
-| `features/viewing/viewmodels/like_controller.dart` | `domain/repositories/`, `domain/usecases/`, `data/sample/` | `LikeScope`는 provider가 된다 |
-| `features/viewing/viewmodels/seen_videos.dart` | `domain/repositories/`, `data/` | `SeenScope`는 provider가 된다 |
-| `features/viewing/playback/`의 `VideoPlaybackScope` | provider | |
-| `features/location/screens/location_gate.dart` | 화면과 ViewModel, 그리고 가드 | |
-| `app/shell/home_shell.dart`의 찍고 올리는 흐름 | `features/posting/` | |
-| `domain/entities/`의 재생 순서와 뜨거운 정도 계산 | `domain/usecases/` | |
-| `domain/failures/locate_failure.dart`의 `LocateException` | `Failure`의 한 종류 | |
+| `features/location/screens/location_gate.dart` | 화면과 가드 | 2-3 |
+| `app/shell/home_shell.dart`의 찍고 올리는 흐름 | `features/posting/` | 2-3 |
+| `domain/entities/`의 재생 순서와 뜨거운 정도 계산 | `domain/usecases/` | 정하지 않음. 지금은 `OpenCell`이 불러 쓴다 |
+| `domain/failures/locate_failure.dart`의 `LocateException` | `Failure`의 한 종류 | 서버를 붙여 실패의 종류가 늘 때 |
 
-"알려진 위반"에는 지도가 영상 화면과 좋아요, 본 영상 기록을 직접 부르는 다섯 곳이 남아 있다.
+"알려진 위반"에는 지도가 칸을 누르면 영상 화면을 직접 여는 한 곳이 남아 있다. 2-3에서 경로 이름으로 열게 바꾼다.
 
 ### 2단계: 주입과 계약
 
@@ -260,12 +271,12 @@ PR을 셋으로 나눈다. 앞의 것이 끝나야 다음으로 간다.
 | 순서 | 내용 | 상태 |
 | --- | --- | --- |
 | 2-1 | 주입. 1번 | 끝남 |
-| 2-2 | 저장소 계약과 상태. 2번, 3번 | |
+| 2-2 | 저장소 계약과 상태. 2번, 3번 | 끝남 |
 | 2-3 | 화면 이동. 4번, 5번 | |
 
 1. Riverpod을 넣고, 생성자와 `VideoPlaybackScope`로 넘기던 기기 장치(카메라, 찍은 영상 미리보기, 영상 재생, 위치)를 provider로 바꾼다. 앱은 `app/di`에서 실제 장치를, 테스트는 가짜를 끼운다.
 2. 저장소 계약과 유스케이스를 만들고, 예시 데이터를 그 구현(`data/sample`)으로 만든다. `NeighborhoodStore`를 나누고, 앱 전체가 함께 보는 상태인 `LikeScope`와 `SeenScope`도 저장소로 옮긴다.
-3. 화면의 상태를 ViewModel로 옮긴다.
+3. 화면의 상태를 ViewModel로 옮긴다. 저장소에서 오는 상태(동네, 내 좋아요)는 기능의 `viewmodels/`에 provider로 둔다. 화면 안에서만 쓰는 상태(녹화 단계, 재생 위치, 진행 막대)는 지금처럼 위젯에 둔다(기본안).
 4. go_router를 넣고, 위치 확인을 가드로 바꾼다. 찍고 올리는 흐름을 `features/posting`으로 옮긴다.
 5. "알려진 위반" 목록을 비운다.
 
