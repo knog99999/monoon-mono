@@ -3,13 +3,10 @@ import 'dart:ui';
 
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:h3_flutter/h3_flutter.dart';
+import 'package:monoon/domain/entities/cell_grid.dart';
 import 'package:monoon/domain/entities/my_place.dart';
 import 'package:monoon/domain/failures/locate_failure.dart';
 import 'package:monoon/domain/repositories/place_locator.dart';
-
-/// 칸의 크기를 정하는 H3 단계. 전국에 같은 단계를 쓴다.
-const int cellResolution = 8;
 
 /// 동 이름을 알 수 없을 때 대신 보여주는 이름.
 const String unknownAreaName = '내 동네';
@@ -30,7 +27,7 @@ class DevicePlaceLocator implements PlaceLocator {
     CellOf? cellOf,
     AreaNameOf? areaNameOf,
   }) : _geolocator = geolocator ?? GeolocatorPlatform.instance,
-       _cellOf = cellOf ?? h3CellOf,
+       _cellOf = cellOf ?? gridCellOf,
        _areaNameOf = areaNameOf ?? deviceAreaNameOf;
 
   final GeolocatorPlatform _geolocator;
@@ -103,24 +100,14 @@ class DevicePlaceLocator implements PlaceLocator {
   }
 }
 
-H3? _h3;
+/// 칸 격자로 좌표가 속한 칸을 구한다.
+Future<String> gridCellOf(double latitude, double longitude) async =>
+    const CellGrid().cellIdAt(latitude, longitude);
 
-/// H3로 좌표가 속한 칸을 구한다.
-Future<String> h3CellOf(double latitude, double longitude) async {
-  final h3 = _h3 ??= await const H3Factory().load();
-  final cell = h3.geoToCell(
-    GeoCoord(lat: latitude, lon: longitude),
-    cellResolution,
-  );
-  return cell.toRadixString(16);
-}
-
-/// 칸의 가운데 좌표. 칸을 구분하는 값이 H3 값이 아니면 [FormatException]을 던진다.
-Future<({double latitude, double longitude})> h3CenterOf(String cellId) async {
-  final h3 = _h3 ??= await const H3Factory().load();
-  final center = h3.cellToGeo(BigInt.parse(cellId, radix: 16));
-  return (latitude: center.lat, longitude: center.lon);
-}
+/// 칸의 가운데 좌표. 칸 번호가 아니면 [FormatException]을 던진다.
+Future<({double latitude, double longitude})> gridCenterOf(
+  String cellId,
+) async => const CellGrid().centerOf(cellId);
 
 /// 기기의 주소 변환 기능으로 동 이름을 구한다.
 Future<String?> deviceAreaNameOf(double latitude, double longitude) async {

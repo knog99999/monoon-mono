@@ -39,8 +39,8 @@ class PublicDataPlaceRepository implements PlaceRepository {
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now,
        _client = client ?? http.Client(),
-       _centerOf = centerOf ?? h3CenterOf,
-       _cellOf = cellOf ?? h3CellOf;
+       _centerOf = centerOf ?? gridCenterOf,
+       _cellOf = cellOf ?? gridCellOf;
 
   /// 반경 안의 상가업소를 돌려주는 주소.
   static final storeEndpoint = Uri.parse(
