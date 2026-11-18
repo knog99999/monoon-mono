@@ -115,6 +115,7 @@ class SampleNeighborhoodRepository implements NeighborhoodRepository {
       areaName: video.areaName,
       length: video.length,
       filePath: video.filePath,
+      videoUrl: video.videoUrl,
       place: video.place,
     );
     _changes.add(null);

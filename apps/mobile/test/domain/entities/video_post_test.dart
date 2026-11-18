@@ -5,6 +5,26 @@ import 'package:monoon/domain/entities/video_post.dart';
 import '../../support/test_app.dart';
 
 void main() {
+  group('재생할 영상이 있는 곳', () {
+    test('기기의 파일이 있으면 파일을 쓴다', () {
+      final video = testVideo(
+        '영상',
+        filePath: '/mine.mp4',
+        videoUrl: 'https://example.com/a.mp4',
+      );
+      expect(video.source, '/mine.mp4');
+    });
+
+    test('파일이 없으면 주소를 쓴다', () {
+      final video = testVideo('영상', videoUrl: 'https://example.com/a.mp4');
+      expect(video.source, 'https://example.com/a.mp4');
+    });
+
+    test('둘 다 없으면 없다', () {
+      expect(testVideo('영상').source, isNull);
+    });
+  });
+
   group('뜨거운 정도', () {
     double score(int likes, Duration ago) => hotScore(
       testVideo('영상', likes: likes, minutesAgo: ago.inMinutes),

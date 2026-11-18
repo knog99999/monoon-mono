@@ -38,6 +38,7 @@ VideoPost testVideo(
   String areaName = '성수1가',
   Duration length = const Duration(seconds: 5),
   String? filePath,
+  String? videoUrl,
 }) => VideoPost(
   id: 'test-video-${_nextId++}',
   authorId: 'user-$author',
@@ -49,6 +50,7 @@ VideoPost testVideo(
   areaName: areaName,
   length: length,
   filePath: filePath,
+  videoUrl: videoUrl,
 );
 
 /// 화면 하나를 앱과 같은 테마와 저장소 아래에 띄운다. 돌려주는 값은 좋아요 저장소다.

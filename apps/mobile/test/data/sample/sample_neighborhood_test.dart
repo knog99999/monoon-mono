@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/data/sample/sample_neighborhood.dart';
 import 'package:monoon/domain/entities/hex_offset.dart';
@@ -10,6 +12,36 @@ void main() {
       cellName: '삼평동',
       areaName: '삼평동',
     );
+
+    test('예시 영상은 모두 앱에 넣은 서로 다른 영상 파일을 가리킨다', () {
+      final neighborhood = sampleNeighborhoodAt(place);
+      final posts = [
+        for (final cell in neighborhood.cells.values) ...cell.posts,
+        ...neighborhood.elsewhere,
+      ];
+      const prefix = 'asset:';
+
+      expect(posts, isNotEmpty);
+      for (final post in posts) {
+        final url = post.videoUrl;
+        expect(
+          url,
+          startsWith('${prefix}assets/sample_videos/'),
+          reason: post.caption,
+        );
+        // 테스트는 apps/mobile에서 돌므로 에셋 경로가 그대로 파일 경로다.
+        final file = File(url!.substring(prefix.length));
+        expect(
+          file.existsSync(),
+          isTrue,
+          reason: '${post.caption}: ${file.path}',
+        );
+      }
+      expect(
+        posts.map((post) => post.videoUrl).toSet(),
+        hasLength(posts.length),
+      );
+    });
 
     test('내 칸의 구분값과 이름, 동 이름은 내가 있는 곳을 따른다', () {
       final neighborhood = sampleNeighborhoodAt(place);
