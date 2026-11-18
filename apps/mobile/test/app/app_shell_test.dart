@@ -6,12 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/app/app.dart';
 import 'package:monoon/app/shell/monoon_tab_bar.dart';
 import 'package:monoon/app/shell/placeholder_page.dart';
+import 'package:monoon/core/navigation/routes.dart';
 import 'package:monoon/data/sample/sample_neighborhood.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
 import 'package:monoon/designsystem/widgets/glass_surface.dart';
 import 'package:monoon/domain/entities/my_place.dart';
 import 'package:monoon/domain/failures/locate_failure.dart';
 import 'package:monoon/features/map/screens/map_page.dart';
+import 'package:monoon/features/viewing/screens/cell_screen.dart';
 
 import '../support/fake_locator.dart';
 import '../support/fake_overrides.dart';
@@ -186,6 +188,8 @@ void main() {
 
       await tester.tap(find.text('성수역 · 내 칸'));
       await _settle(tester);
+      // 칸 화면은 칸의 구분값으로 영상을 찾은 뒤 재생을 준비하므로 한 프레임 더 걸린다.
+      await tester.pump();
 
       expect(find.text('나님'), findsOneWidget);
       expect(find.text('방금 찍은 우리 동네'), findsOneWidget);
@@ -278,6 +282,81 @@ void main() {
       );
 
       expect(page.bottom, lessThanOrEqualTo(bar.top));
+    });
+  });
+
+  group('경로', () {
+    testWidgets('밖에서 칸의 영상으로 바로 들어오면, 위치를 확인한 뒤 그 칸이 열린다', (tester) async {
+      // 알림을 눌러 앱이 열리는 것처럼, 처음 경로가 칸의 영상이다.
+      tester.binding.platformDispatcher.defaultRouteNameTestValue = Routes.cell(
+        'sample-se',
+      );
+      addTearDown(
+        tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
+      );
+      final locator = FakeLocator()..gate = Completer<void>();
+      await _pumpApp(tester, locator: locator);
+
+      // 위치를 확인하는 동안에는 어떤 화면도 보이지 않는다.
+      expect(find.text('내가 있는 칸을 찾고 있어요'), findsOneWidget);
+      expect(find.byType(CellScreen), findsNothing);
+
+      locator.gate!.complete();
+      await _settle(tester);
+
+      expect(find.byType(CellScreen), findsOneWidget);
+      expect(find.text('한강공원 칸'), findsOneWidget);
+    });
+
+    testWidgets('밖에서 칸의 영상으로 바로 들어와도, 닫으면 지도로 돌아온다', (tester) async {
+      tester.binding.platformDispatcher.defaultRouteNameTestValue = Routes.cell(
+        'sample-se',
+      );
+      addTearDown(
+        tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
+      );
+      await _pumpApp(tester);
+      await _settle(tester);
+      expect(find.byType(CellScreen), findsOneWidget);
+
+      await tester.tap(find.byTooltip('지도로 돌아가기'));
+      await _settle(tester);
+
+      expect(find.byType(CellScreen), findsNothing);
+      expect(find.byType(MapPage), findsOneWidget);
+    });
+
+    testWidgets('실제 위치의 내 칸으로 바로 들어와도 그 칸의 영상이 열린다', (tester) async {
+      tester.binding.platformDispatcher.defaultRouteNameTestValue = Routes.cell(
+        _pangyo.cellId,
+      );
+      addTearDown(
+        tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
+      );
+      await _pumpApp(tester, locator: FakeLocator(place: _pangyo));
+      await _settle(tester);
+
+      expect(find.byType(CellScreen), findsOneWidget);
+      expect(find.text('삼평동 칸'), findsOneWidget);
+    });
+
+    testWidgets('칸의 영상을 닫으면 지도로 돌아온다', (tester) async {
+      await _pumpApp(tester);
+
+      await tester.tap(find.text('성수역 · 내 칸'));
+      await _settle(tester);
+      expect(find.byType(CellScreen), findsOneWidget);
+
+      await tester.tap(find.byTooltip('지도로 돌아가기'));
+      await _settle(tester);
+
+      expect(find.byType(CellScreen), findsNothing);
+      expect(find.byType(MapPage), findsOneWidget);
+    });
+
+    test('칸의 구분값에 경로에 쓸 수 없는 글자가 있어도 경로가 깨지지 않는다', () {
+      expect(Routes.cell('8830e1d8c9fffff'), '/cells/8830e1d8c9fffff');
+      expect(Routes.cell('a/b c'), '/cells/a%2Fb%20c');
     });
   });
 

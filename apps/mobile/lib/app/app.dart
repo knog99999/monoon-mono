@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:monoon/app/router/app_router.dart';
 import 'package:monoon/app/shell/home_shell.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
 import 'package:monoon/designsystem/theme/app_theme.dart';
@@ -28,8 +30,21 @@ class _MonoonAppState extends ConsumerState<MonoonApp> {
   /// 지도와 찍기 화면이 이 값을 따라간다. 동네의 영상과 좋아요는 저장소가 들고 있다.
   final _place = ValueNotifier<MyPlace?>(null);
 
+  /// 경로 표. 하단 탭은 강조 색이 바뀌면 다시 그린다.
+  late final GoRouter _router = buildAppRouter(
+    home: (context) => ValueListenableBuilder<AccentPreset>(
+      valueListenable: _accent,
+      builder: (context, preset, _) => HomeShell(
+        accent: preset,
+        onAccentChanged: (next) => _accent.value = next,
+        place: _place,
+      ),
+    ),
+  );
+
   @override
   void dispose() {
+    _router.dispose();
     _accent.dispose();
     _place.dispose();
     super.dispose();
@@ -39,18 +54,17 @@ class _MonoonAppState extends ConsumerState<MonoonApp> {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<AccentPreset>(
       valueListenable: _accent,
-      builder: (context, preset, _) => MaterialApp(
+      builder: (context, preset, _) => MaterialApp.router(
         title: 'monoon',
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(preset),
-        home: LocationGate(
+        routerConfig: _router,
+        // 위치 확인 가드. 내 칸을 알기 전에는 어떤 경로도 보여주지 않고,
+        // 알고 나면 원래 가려던 경로를 그대로 보여준다.
+        builder: (context, child) => LocationGate(
           locator: _locator,
           onPlaceChanged: (place) => _place.value = place,
-          builder: (context) => HomeShell(
-            accent: preset,
-            onAccentChanged: (next) => _accent.value = next,
-            place: _place,
-          ),
+          builder: (context) => child!,
         ),
       ),
     );

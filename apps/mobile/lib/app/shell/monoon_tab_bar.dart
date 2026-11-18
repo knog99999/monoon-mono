@@ -91,18 +91,26 @@ const _slotCount = 5;
 class _MonoonTabBarState extends State<MonoonTabBar>
     with TickerProviderStateMixin {
   /// 바탕의 가로 자리. 칸 단위이고, 0이면 첫 칸의 가운데다.
-  late final AnimationController _position =
-      AnimationController.unbounded(
-          vsync: this,
-          value: _slotOf(widget.current).toDouble(),
-        )
-        ..addListener(_onPositionTick)
-        ..addStatusListener(_onPositionStatus);
+  late final AnimationController _position;
 
   /// 0이면 가라앉은 바탕, 1이면 부푼 렌즈다.
-  late final AnimationController _lift = AnimationController.unbounded(
-    vsync: this,
-  );
+  late final AnimationController _lift;
+
+  // 처음 쓸 때 만들면, 한 번도 그리지 않은 채 사라질 때 dispose에서 만들게 되어 실패한다.
+  // 칸의 영상으로 바로 들어오면 그 아래의 하단 탭이 그렇게 될 수 있다.
+  @override
+  void initState() {
+    super.initState();
+    _position =
+        AnimationController.unbounded(
+            vsync: this,
+            value: _slotOf(widget.current).toDouble(),
+          )
+          ..addListener(_onPositionTick)
+          ..addStatusListener(_onPositionStatus);
+    _lift = AnimationController.unbounded(vsync: this);
+    _target = _slotOf(widget.current).toDouble();
+  }
 
   /// 관성으로 목표를 살짝 지나쳤다가 돌아온다.
   static const _slide = SpringDescription(mass: 1, stiffness: 240, damping: 19);

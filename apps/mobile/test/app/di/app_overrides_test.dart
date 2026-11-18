@@ -20,10 +20,10 @@ final _declared = <ProviderListenable<Object?>>[
   videoPlaybackFactoryProvider,
   mapWatchNeighborhoodProvider,
   mapWatchLikesProvider,
-  openCellProvider,
   viewingWatchLikesProvider,
   toggleLikeProvider,
   markSeenProvider,
+  openCellProvider,
   postVideoProvider,
 ];
 
@@ -39,7 +39,15 @@ void main() {
         reason: '$provider',
       );
     }
-    expect(container.read(placeLocatorProvider), isA<DevicePlaceLocator>());
+    // 기기의 위치를 쓰고, 알아낸 곳을 예시 저장소에도 알려 준다.
+    expect(
+      container.read(placeLocatorProvider),
+      isA<TellingSampleLocator>().having(
+        (locator) => locator.inner,
+        'inner',
+        isA<DevicePlaceLocator>(),
+      ),
+    );
   });
 
   test('지도와 영상 화면은 같은 좋아요 저장소를 본다', () async {

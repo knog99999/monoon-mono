@@ -28,18 +28,27 @@ List<Override> fakeOverrides({
   NeighborhoodRepository? neighborhood,
   LikeRepository? likes,
   SeenRepository? seen,
-}) => [
-  placeLocatorProvider.overrideWithValue(locator ?? FakeLocator()),
-  videoRecorderFactoryProvider.overrideWithValue(
-    recorderFactory ?? FakeRecorder.new,
-  ),
-  recordedVideoPreviewProvider.overrideWithValue(fakeVideoPreview),
-  videoPlaybackFactoryProvider.overrideWithValue(
-    playbackFactory ?? FakePlaybacks().call,
-  ),
-  ...useCaseOverrides(
-    neighborhood: neighborhood ?? SampleNeighborhoodRepository(),
-    likes: likes ?? SampleLikeRepository(),
-    seen: seen ?? SampleSeenRepository(),
-  ),
-];
+}) {
+  final neighborhoodRepository = neighborhood ?? SampleNeighborhoodRepository();
+  final placeLocator = locator ?? FakeLocator();
+  return [
+    // 앱처럼, 예시 저장소에는 확인한 위치를 알려 준다.
+    placeLocatorProvider.overrideWithValue(
+      neighborhoodRepository is SampleNeighborhoodRepository
+          ? tellingSample(placeLocator, neighborhoodRepository)
+          : placeLocator,
+    ),
+    videoRecorderFactoryProvider.overrideWithValue(
+      recorderFactory ?? FakeRecorder.new,
+    ),
+    recordedVideoPreviewProvider.overrideWithValue(fakeVideoPreview),
+    videoPlaybackFactoryProvider.overrideWithValue(
+      playbackFactory ?? FakePlaybacks().call,
+    ),
+    ...useCaseOverrides(
+      neighborhood: neighborhoodRepository,
+      likes: likes ?? SampleLikeRepository(),
+      seen: seen ?? SampleSeenRepository(),
+    ),
+  ];
+}

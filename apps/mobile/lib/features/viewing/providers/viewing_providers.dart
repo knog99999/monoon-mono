@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:monoon/domain/usecases/likes.dart';
+import 'package:monoon/domain/usecases/open_cell.dart';
 import 'package:monoon/domain/usecases/seen.dart';
 import 'package:monoon/features/viewing/playback/video_playback.dart';
 
@@ -22,5 +23,10 @@ final toggleLikeProvider = Provider<ToggleLike>(
 
 /// 재생이 시작된 영상을 본 것으로 기록한다.
 final markSeenProvider = Provider<MarkSeen>(
+  (ref) => throw UnimplementedError('app/di에서 연결해야 한다'),
+);
+
+/// 칸을 열 때 보여줄 사람들과 그 순서를 정한다.
+final openCellProvider = Provider<OpenCell>(
   (ref) => throw UnimplementedError('app/di에서 연결해야 한다'),
 );

@@ -24,6 +24,18 @@ class SampleNeighborhoodRepository implements NeighborhoodRepository {
 
   final Neighborhood Function(MyPlace place) _around;
 
+  /// 내가 있는 곳. 칸 하나나 한 사람의 영상은 이곳의 동네에서 찾는다.
+  ///
+  /// 예시 데이터는 내 둘레의 칸만 있어서, 서버처럼 칸 번호만으로 아무 칸이나 찾을 수는 없다.
+  /// 그래서 내가 있는 곳을 알 때마다 [remember]로 알려 받는다.
+  MyPlace _lastPlace = samplePlace;
+
+  /// 내가 있는 곳을 알려 준다. 위치를 확인할 때마다 부른다.
+  ///
+  /// 지도를 열지 않고 칸의 영상으로 바로 들어와도 내 칸을 찾을 수 있게 한다.
+  /// 서버를 붙이면 칸 번호만으로 칸을 찾으므로 필요 없어진다.
+  void remember(MyPlace place) => _lastPlace = place;
+
   /// 내가 올린 영상. 최근에 올린 것이 앞에 온다.
   final List<VideoPost> _mine = [];
 
@@ -31,8 +43,24 @@ class SampleNeighborhoodRepository implements NeighborhoodRepository {
   int _nextLocalId = 0;
 
   @override
-  Stream<Neighborhood> watchAround(MyPlace place) =>
-      watchWithCurrent(() => _withMine(_around(place)), _changes.stream);
+  Stream<Neighborhood> watchAround(MyPlace place) {
+    remember(place);
+    return watchWithCurrent(() => _withMine(_around(place)), _changes.stream);
+  }
+
+  Neighborhood get _current => _withMine(_around(_lastPlace));
+
+  @override
+  Future<MapCell?> cell(String cellId) async {
+    for (final cell in _current.cells.values) {
+      if (cell.id == cellId) return cell;
+    }
+    return null;
+  }
+
+  @override
+  Future<List<VideoPost>> recentBy(String authorId) async =>
+      _current.recentBy(authorId).toList();
 
   @override
   Future<VideoPost> postVideo({

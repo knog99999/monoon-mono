@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:monoon/app/router/app_router.dart';
 import 'package:monoon/data/sample/sample_like_repository.dart';
 import 'package:monoon/data/sample/sample_seen_repository.dart';
 import 'package:monoon/designsystem/icons/monoon_icon.dart';
@@ -64,6 +65,10 @@ Future<SampleLikeRepository> pumpScreen(
 
   final likeRepository = likes ?? SampleLikeRepository();
 
+  // 앱과 같은 경로 표에 [home]을 하단 탭 자리에 둔다. 칸을 누르면 칸의 영상 화면이 열린다.
+  final router = buildAppRouter(home: (_) => home);
+  addTearDown(router.dispose);
+
   await tester.pumpWidget(
     ProviderScope(
       // 테스트에는 카메라와 영상 재생 장치가 없으니 따로 주지 않아도 가짜를 쓴다.
@@ -73,7 +78,7 @@ Future<SampleLikeRepository> pumpScreen(
         likes: likeRepository,
         seen: seen,
       ),
-      child: MaterialApp(
+      child: MaterialApp.router(
         theme: buildAppTheme(AccentPreset.pink),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(
@@ -81,7 +86,7 @@ Future<SampleLikeRepository> pumpScreen(
           ).copyWith(disableAnimations: reduceMotion),
           child: child!,
         ),
-        home: home,
+        routerConfig: router,
       ),
     ),
   );

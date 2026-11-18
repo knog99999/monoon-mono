@@ -10,6 +10,12 @@ abstract class NeighborhoodRepository {
   /// 동네에는 최근 24시간 안에 올라온 영상과 내가 올린 영상이 함께 들어 있다.
   Stream<Neighborhood> watchAround(MyPlace place);
 
+  /// 칸 하나와 그 칸에 최근 24시간 동안 올라온 영상. 모르는 칸이면 null이다.
+  Future<MapCell?> cell(String cellId);
+
+  /// 한 사람이 최근 24시간 안에 올린 영상. 다른 칸에서 올린 영상도 들어 있다.
+  Future<List<VideoPost>> recentBy(String authorId);
+
   /// 찍은 영상을 찍은 곳([place])의 칸에 올린다.
   ///
   /// 찍은 뒤에 내 칸이 바뀌었으면 지금 보이는 내 칸에는 들어가지 않는다.

@@ -72,16 +72,17 @@ flutter test
 | --- | --- |
 | `lib/main.dart` | 시작점 |
 | `lib/app/` | 앱을 시작하고 조립한다. 최상위 위젯, 하단 탭과 셔터 |
+| `lib/app/router/` | 경로 표. 하단 탭(`/`)과 칸의 영상(`/cells/:cellId`) |
 | `lib/app/di/` | 기능이 선언한 장치와 유스케이스에 실제 구현을 연결한다. 서버를 붙이면 여기서 저장소를 바꿔 끼운다 |
 | `lib/features/` | 화면. 기능별로 나눈다 |
 | `lib/features/location/` | 내 칸 찾기, 위치를 알 수 없을 때의 안내 |
 | `lib/features/map/` | 지도 탭. 칸 배치, 칸 타일, 떠오르는 글 |
-| `lib/features/posting/` | 영상 찍기와 올리기 |
+| `lib/features/posting/` | 영상 찍기와 올리기. 찍고 설명 쓰고 올리는 흐름(`flows/`) |
 | `lib/features/viewing/` | 영상 보기, 좋아요 |
 | `lib/features/me/` | 나 탭 |
 | `lib/domain/` | 제품 규칙. 칸, 영상, 내가 있는 곳 같은 개념, 저장소 계약, 유스케이스. Flutter를 모른다 |
 | `lib/data/` | 외부 연동. 기기의 위치(`device/`), 서버를 붙이기 전의 예시 저장소(`sample/`) |
-| `lib/core/` | 제품과 무관한 기반 코드 |
+| `lib/core/` | 제품과 무관한 기반 코드. 경로 이름(`navigation/`) |
 | `lib/designsystem/` | 테마, 강조 색, 아이콘 |
 | `assets/icons/` | 아이콘 파일. 출처와 더하는 방법은 그 폴더의 `README.md` |
 | `test/` | `lib/`와 같은 모양의 테스트. 가짜 장치와 그 연결(`fake_overrides.dart`)은 `test/support/` |
