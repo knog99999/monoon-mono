@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:monoon/features/video/video_playback.dart';
+import 'package:monoon/features/viewing/playback/video_playback.dart';
 
 /// 영상 재생 장치 없이 영상 화면을 확인할 때 쓰는 가짜 재생 장치.
 class FakePlayback implements VideoPlayback {

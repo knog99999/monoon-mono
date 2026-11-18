@@ -1,7 +1,9 @@
 import 'dart:async';
 
-import 'package:monoon/features/location/my_place.dart';
-import 'package:monoon/features/map/data/sample_neighborhood.dart';
+import 'package:monoon/data/sample/sample_neighborhood.dart';
+import 'package:monoon/domain/entities/my_place.dart';
+import 'package:monoon/domain/failures/locate_failure.dart';
+import 'package:monoon/domain/repositories/place_locator.dart';
 
 /// 기기의 위치 없이 앱을 확인할 때 쓰는 가짜 위치 확인 장치.
 class FakeLocator implements PlaceLocator {

@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:monoon/features/post/video_recorder.dart';
+import 'package:monoon/features/posting/recorder/video_recorder.dart';
 
 /// 카메라 없이 찍기 화면을 확인할 때 쓰는 가짜 장치.
 class FakeRecorder implements VideoRecorder {

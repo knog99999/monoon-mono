@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:monoon/features/video/like_controller.dart';
-import 'package:monoon/features/video/model/video_post.dart';
-import 'package:monoon/features/video/seen_videos.dart';
-import 'package:monoon/features/video/video_playback.dart';
-import 'package:monoon/theme/accent.dart';
-import 'package:monoon/theme/app_theme.dart';
+import 'package:monoon/designsystem/theme/accent.dart';
+import 'package:monoon/designsystem/theme/app_theme.dart';
+import 'package:monoon/domain/entities/video_post.dart';
+import 'package:monoon/features/viewing/playback/video_playback.dart';
+import 'package:monoon/features/viewing/viewmodels/like_controller.dart';
+import 'package:monoon/features/viewing/viewmodels/seen_videos.dart';
 
 import 'fake_playback.dart';
 

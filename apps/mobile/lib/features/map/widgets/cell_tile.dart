@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-
-import '../../../theme/accent.dart';
-import '../../video/like_controller.dart';
-import '../model/map_cell.dart';
-import 'cell_style.dart';
-import 'hex_geometry.dart';
-import 'rising_posts.dart';
+import 'package:monoon/designsystem/theme/accent.dart';
+import 'package:monoon/domain/entities/map_cell.dart';
+import 'package:monoon/features/map/widgets/cell_style.dart';
+import 'package:monoon/features/map/widgets/hex_geometry.dart';
+import 'package:monoon/features/map/widgets/rising_posts.dart';
+import 'package:monoon/features/viewing/viewmodels/like_controller.dart';
 
 /// 칸과 칸 사이에 지도가 보이도록 육각형을 안쪽으로 줄이는 값.
 const double _gap = 6;

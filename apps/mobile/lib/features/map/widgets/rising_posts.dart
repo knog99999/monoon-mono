@@ -2,13 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-
-import '../../../theme/accent.dart';
-import '../../video/like_controller.dart';
-import '../../video/model/video_post.dart';
-import '../model/map_cell.dart';
-import 'cell_style.dart';
-import 'hex_geometry.dart';
+import 'package:monoon/designsystem/theme/accent.dart';
+import 'package:monoon/domain/entities/map_cell.dart';
+import 'package:monoon/domain/entities/video_post.dart';
+import 'package:monoon/features/map/widgets/cell_style.dart';
+import 'package:monoon/features/map/widgets/hex_geometry.dart';
+import 'package:monoon/features/viewing/viewmodels/like_controller.dart';
 
 /// 떠오르는 글의 순서. 최신 글과 좋아요 많은 글을 번갈아 띄운다.
 ///

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-
-import 'app.dart';
-import 'platform/orientation.dart';
+import 'package:monoon/app/app.dart';
+import 'package:monoon/core/platform/orientation.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
