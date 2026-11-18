@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/domain/entities/hex_offset.dart';
 import 'package:monoon/domain/entities/map_cell.dart';
 import 'package:monoon/domain/entities/story.dart';
@@ -116,7 +117,7 @@ class _TopBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.place_outlined, size: 18, color: scheme.onSurface),
+          MonoonIcon(MonoonIcons.pin, size: 18, color: scheme.onSurface),
           const SizedBox(width: 6),
           Text(
             areaName,
@@ -127,7 +128,11 @@ class _TopBar extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          Icon(Icons.schedule, size: 14, color: scheme.onSurfaceVariant),
+          MonoonIcon(
+            MonoonIcons.time,
+            size: 14,
+            color: scheme.onSurfaceVariant,
+          ),
           const SizedBox(width: 4),
           Text(
             '최근 24시간',

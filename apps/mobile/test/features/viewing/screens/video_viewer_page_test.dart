@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
 import 'package:monoon/domain/entities/story.dart';
 import 'package:monoon/features/viewing/screens/video_viewer_page.dart';
@@ -438,7 +439,7 @@ void main() {
       expect(playbacks.created.single.played, 1);
       expect(view('/mine/1.mp4'), findsOneWidget);
       // 곧 영상이 덮을 자리라 재생 아이콘은 보이지 않는다.
-      expect(find.byIcon(Icons.play_arrow_rounded), findsNothing);
+      expect(findIcon(MonoonIcons.playFill), findsNothing);
     });
 
     testWidgets('파일이 없는 영상은 재생 장치를 만들지 않고 색 배경만 보여준다', (tester) async {
@@ -447,7 +448,7 @@ void main() {
       await _watchToEnd(tester);
 
       expect(playbacks.created, isEmpty);
-      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+      expect(findIcon(MonoonIcons.playFill), findsOneWidget);
     });
 
     testWidgets('준비되는 동안에는 색 배경만 보이고, 재생도 본 영상 기록도 시작하지 않는다', (tester) async {
@@ -647,7 +648,7 @@ void main() {
       final likes = await pumpScreen(tester, _viewer());
 
       Color iconColor() =>
-          tester.widget<Icon>(find.byIcon(Icons.favorite_border)).color!;
+          tester.widget<MonoonIcon>(findIcon(MonoonIcons.heart)).color!;
 
       expect(iconColor(), Colors.white);
 
@@ -657,7 +658,7 @@ void main() {
       expect(likes.isLiked(_suHot), isTrue);
       expect(find.text('36'), findsOneWidget);
       expect(
-        tester.widget<Icon>(find.byIcon(Icons.favorite)).color,
+        tester.widget<MonoonIcon>(findIcon(MonoonIcons.heartFill)).color,
         AccentPreset.pink.color,
       );
 

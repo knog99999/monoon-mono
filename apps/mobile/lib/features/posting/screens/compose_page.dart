@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
 import 'package:monoon/features/posting/recorder/video_recorder.dart';
 import 'package:monoon/features/posting/widgets/recorded_video_preview.dart';
@@ -54,7 +55,7 @@ class _ComposePageState extends State<ComposePage> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.chevron_left, size: 30),
+          icon: const MonoonIcon(MonoonIcons.chevronLeft, size: 30),
           tooltip: '다시 찍기',
           onPressed: () => Navigator.of(context).pop(),
         ),
@@ -151,12 +152,12 @@ class _ComposePageState extends State<ComposePage> {
           ),
           const SizedBox(height: 14),
           _InfoRow(
-            icon: Icons.hexagon_outlined,
+            icon: MonoonIcons.hexagon,
             text: '${widget.cellName} 칸',
             trailing: '찍은 위치로 자동',
-            trailingIcon: Icons.lock_outline,
+            trailingIcon: MonoonIcons.lock,
           ),
-          const _InfoRow(icon: Icons.schedule, text: '지도에 24시간 동안 보여요'),
+          const _InfoRow(icon: MonoonIcons.time, text: '지도에 24시간 동안 보여요'),
           const SizedBox(height: 10),
           Text(
             '24시간이 지나면 지도에서 내려가고 내 프로필에 남아요. '
@@ -208,10 +209,10 @@ class _InfoRow extends StatelessWidget {
     this.trailingIcon,
   });
 
-  final IconData icon;
+  final MonoonIcons icon;
   final String text;
   final String? trailing;
-  final IconData? trailingIcon;
+  final MonoonIcons? trailingIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -224,7 +225,7 @@ class _InfoRow extends StatelessWidget {
       child: MergeSemantics(
         child: Row(
           children: [
-            Icon(icon, size: 18, color: const Color(0xFF555555)),
+            MonoonIcon(icon, size: 18, color: const Color(0xFF555555)),
             const SizedBox(width: 10),
             Expanded(child: Text(text, style: const TextStyle(fontSize: 14))),
             if (trailing != null)
@@ -234,7 +235,11 @@ class _InfoRow extends StatelessWidget {
               ),
             if (trailingIcon != null) ...[
               const SizedBox(width: 6),
-              Icon(trailingIcon, size: 16, color: scheme.onSurfaceVariant),
+              MonoonIcon(
+                trailingIcon!,
+                size: 16,
+                color: scheme.onSurfaceVariant,
+              ),
             ],
           ],
         ),

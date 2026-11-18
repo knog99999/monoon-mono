@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
 import 'package:monoon/domain/entities/my_place.dart';
 import 'package:monoon/domain/failures/locate_failure.dart';
@@ -188,8 +189,8 @@ class _ProblemView extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(
-          Icons.location_off_outlined,
+        MonoonIcon(
+          MonoonIcons.pinOff,
           size: 40,
           color: theme.colorScheme.onSurfaceVariant,
         ),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:monoon/core/utils/format_age.dart';
+import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
 import 'package:monoon/domain/entities/story.dart';
 import 'package:monoon/domain/entities/video_post.dart';
@@ -102,7 +103,7 @@ class _VideoViewerPageState extends State<VideoViewerPage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.chevron_left, size: 30),
+                      icon: const MonoonIcon(MonoonIcons.chevronLeft, size: 30),
                       color: Colors.white,
                       tooltip: '지도로 돌아가기',
                       onPressed: () => Navigator.of(context).pop(),
@@ -572,8 +573,8 @@ class _LikeButton extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                liked ? Icons.favorite : Icons.favorite_border,
+              MonoonIcon(
+                liked ? MonoonIcons.heartFill : MonoonIcons.heart,
                 size: 30,
                 color: color,
               ),

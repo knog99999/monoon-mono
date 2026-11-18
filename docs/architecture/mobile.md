@@ -51,7 +51,7 @@ lib/
     navigation/          경로 이름
     platform/            화면 방향 같은 기기 설정
     utils/
-  designsystem/        테마, 강조 색, 여러 화면이 쓰는 위젯
+  designsystem/        테마, 강조 색, 아이콘, 여러 화면이 쓰는 위젯
 test/                  lib/와 같은 모양
   architecture_test.dart
 ```
@@ -67,7 +67,7 @@ test/                  lib/와 같은 모양
 | `domain` | 엔티티, 저장소 계약, 유스케이스, 실패의 종류 | 위젯, Riverpod, JSON, 서버나 기기 SDK |
 | `data` | 서버와 기기를 부르는 코드, DTO, 변환, 저장소 구현, 오류 변환 | 위젯, 화면 상태 |
 | `core` | 여러 레이어가 쓰는, 제품과 무관한 코드 | 칸, 영상 같은 제품 개념 |
-| `designsystem` | 테마, 색, 제품 개념을 모르는 공용 위젯 | 서버 처리, 화면 상태 |
+| `designsystem` | 테마, 색, 아이콘, 제품 개념을 모르는 공용 위젯 | 서버 처리, 화면 상태 |
 
 한 기능의 폴더는 필요한 것만 만든다.
 

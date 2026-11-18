@@ -71,7 +71,8 @@ flutter test
 | `lib/domain/` | 제품 규칙. 칸, 영상, 내가 있는 곳 같은 개념과 계약. Flutter를 모른다 |
 | `lib/data/` | 외부 연동. 기기의 위치(`device/`), 예시 데이터(`sample/`) |
 | `lib/core/` | 제품과 무관한 기반 코드 |
-| `lib/designsystem/` | 테마와 강조 색 |
+| `lib/designsystem/` | 테마, 강조 색, 아이콘 |
+| `assets/icons/` | 아이콘 파일. 출처와 더하는 방법은 그 폴더의 `README.md` |
 | `test/` | `lib/`와 같은 모양의 테스트. 가짜 장치는 `test/support/` |
 | `test/architecture_test.dart` | 레이어 사이의 import 규칙 검사 |
 
