@@ -377,6 +377,87 @@ void main() {
     });
   });
 
+  group('취소', () {
+    testWidgets('다른 탭을 누른 채 시스템이 터치를 취소하면, 그 탭으로 바꾸지 않고 원래 탭으로 돌아간다', (
+      tester,
+    ) async {
+      final selected = await _pumpLive(tester);
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('나')),
+      );
+      // 누른 채 렌즈가 그 탭까지 가기를 기다린다.
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.cancel();
+      await tester.pumpAndSettle();
+
+      expect(selected, isEmpty);
+      expect(
+        _selection(tester).center.dx,
+        closeTo(_tabCenter(tester, MonoonTab.map), 1),
+      );
+      expect(find.byType(LiquidLens), findsNothing);
+    });
+
+    testWidgets('끄는 도중에 취소되면 탭을 바꾸지 않는다', (tester) async {
+      final selected = await _pumpLive(tester);
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('지도')),
+      );
+      for (var i = 0; i < 20; i++) {
+        await gesture.moveBy(const Offset(10, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.cancel();
+      await tester.pumpAndSettle();
+
+      expect(selected, isEmpty);
+      expect(
+        _selection(tester).center.dx,
+        closeTo(_tabCenter(tester, MonoonTab.map), 1),
+      );
+    });
+  });
+
+  group('키보드', () {
+    testWidgets('외장 키보드로 탭에 포커스를 옮기고 고를 수 있다', (tester) async {
+      final selected = await _pumpLive(tester);
+
+      // 지도 → 이웃 → (셔터) → 알림 순서로 포커스가 옮겨 간다.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(selected, [MonoonTab.neighbors]);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+      expect(selected, [MonoonTab.neighbors, MonoonTab.alerts]);
+    });
+
+    testWidgets('포커스가 간 탭은 눈에 보이게 표시한다', (tester) async {
+      await _pumpLive(tester);
+      Finder ring() => find.byKey(const ValueKey('tab-focus'));
+      expect(ring(), findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+
+      expect(ring(), findsOneWidget);
+      expect(
+        tester.getCenter(ring()).dx,
+        closeTo(_tabCenter(tester, MonoonTab.map), 1),
+      );
+    });
+  });
+
   group('햅틱', () {
     testWidgets('탭을 누르면 가볍게 진동한다', (tester) async {
       await _pumpLive(tester);

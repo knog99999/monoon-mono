@@ -132,6 +132,14 @@ class _MonoonTabBarState extends State<MonoonTabBar>
   bool _pressed = false;
   bool _dragging = false;
 
+  /// 시스템이 지금 터치를 취소했는지.
+  ///
+  /// 끄는 도중에 취소되면 Flutter는 끌기가 정상으로 끝난 것처럼 알리므로, 터치 이벤트에서 따로 본다.
+  bool _pointerCanceled = false;
+
+  /// 키보드 포커스가 가 있는 탭. 포커스 표시를 그릴 때만 값이 있다.
+  MonoonTab? _focusedTab;
+
   /// 끄는 동안 손가락이 마지막으로 머문 탭. 다른 탭으로 넘어갈 때마다 진동한다.
   MonoonTab? _dragTab;
 
@@ -249,14 +257,34 @@ class _MonoonTabBarState extends State<MonoonTabBar>
     _moveTo(slot, spring: _follow);
   }
 
-  void _dragEnd([DragEndDetails? details]) {
-    _dragging = false;
+  void _dragEnd(DragEndDetails details) {
+    if (_pointerCanceled) {
+      _dragCancel();
+      return;
+    }
     // 바탕은 손가락을 조금 늦게 따라오므로, 놓은 손가락의 자리로 탭을 정한다.
-    final nearest = _nearestTab(_dragSlot ?? _position.value);
-    _dragTab = null;
-    _dragSlot = null;
+    // 손가락의 자리가 없으면 끌기가 시작되지 않은 것이니 아무것도 고르지 않는다.
+    final slot = _dragSlot;
+    _stopDragging();
+    if (slot == null) {
+      _moveTo(_slotOf(widget.current).toDouble());
+      return;
+    }
+    final nearest = _nearestTab(slot);
     _moveTo(_slotOf(nearest).toDouble());
     if (nearest != widget.current) widget.onSelected(nearest);
+  }
+
+  /// 시스템이 터치를 취소했다. 아무것도 고르지 않고 원래 탭으로 돌아간다.
+  void _dragCancel() {
+    _stopDragging();
+    _moveTo(_slotOf(widget.current).toDouble());
+  }
+
+  void _stopDragging() {
+    _dragging = false;
+    _dragTab = null;
+    _dragSlot = null;
   }
 
   /// 칸 [slot]의 가운데에 놓인, 너비 [width]와 높이 [height]의 사각형.
@@ -285,21 +313,39 @@ class _MonoonTabBarState extends State<MonoonTabBar>
           label: tab.label,
           excludeSemantics: true,
           onTap: () => widget.onSelected(tab),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (_) => _press(tab),
-            onTapUp: (_) => _release(tab),
-            onTapCancel: _cancelPress,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (tab == MonoonTab.me)
-                  const MonoonAvatar(size: 26)
-                else
-                  MonoonIcon(tab.icon, color: color, size: 24),
-                const SizedBox(height: 2),
-                Text(tab.label, style: TextStyle(color: color, fontSize: 11)),
-              ],
+          // 외장 키보드로 포커스를 옮기고 Enter나 Space로 고를 수 있게 한다.
+          child: FocusableActionDetector(
+            actions: {
+              ActivateIntent: CallbackAction<ActivateIntent>(
+                onInvoke: (_) {
+                  widget.onSelected(tab);
+                  return null;
+                },
+              ),
+            },
+            onShowFocusHighlight: (shown) => setState(() {
+              if (shown) {
+                _focusedTab = tab;
+              } else if (_focusedTab == tab) {
+                _focusedTab = null;
+              }
+            }),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (_) => _press(tab),
+              onTapUp: (_) => _release(tab),
+              onTapCancel: _cancelPress,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (tab == MonoonTab.me)
+                    const MonoonAvatar(size: 26)
+                  else
+                    MonoonIcon(tab.icon, color: color, size: 24),
+                  const SizedBox(height: 2),
+                  Text(tab.label, style: TextStyle(color: color, fontSize: 11)),
+                ],
+              ),
             ),
           ),
         ),
@@ -319,116 +365,143 @@ class _MonoonTabBarState extends State<MonoonTabBar>
               (constraints.maxWidth - 2 * MonoonTabBar.innerPadding) /
               _slotCount;
 
-          return GestureDetector(
-            onHorizontalDragStart: _dragStart,
-            onHorizontalDragUpdate: _dragUpdate,
-            onHorizontalDragEnd: _dragEnd,
-            onHorizontalDragCancel: _dragEnd,
-            child: SizedBox(
-              height: MonoonTabBar.barHeight,
-              child: AnimatedBuilder(
-                animation: Listenable.merge([_position, _lift]),
-                builder: (context, _) {
-                  // 용수철은 목표에 아주 가까워지면 멈추므로, 남은 작은 값은 0으로 본다.
-                  final lift = _lift.value < 0.01
-                      ? 0.0
-                      : _lift.value.clamp(0.0, 1.2);
-                  final slot = _position.value;
+          return Listener(
+            onPointerDown: (_) => _pointerCanceled = false,
+            onPointerCancel: (_) => _pointerCanceled = true,
+            child: GestureDetector(
+              onHorizontalDragStart: _dragStart,
+              onHorizontalDragUpdate: _dragUpdate,
+              onHorizontalDragEnd: _dragEnd,
+              onHorizontalDragCancel: _dragCancel,
+              child: SizedBox(
+                height: MonoonTabBar.barHeight,
+                child: AnimatedBuilder(
+                  animation: Listenable.merge([_position, _lift]),
+                  builder: (context, _) {
+                    // 용수철은 목표에 아주 가까워지면 멈추므로, 남은 작은 값은 0으로 본다.
+                    final lift = _lift.value < 0.01
+                        ? 0.0
+                        : _lift.value.clamp(0.0, 1.2);
+                    final slot = _position.value;
 
-                  // 빠르게 움직일수록 진행 방향으로 늘어나고 위아래로 눌린다.
-                  final speed = (_position.velocity * _slotWidth).abs();
-                  final stretch = (speed / 2600).clamp(0.0, 0.28) * lift;
+                    // 빠르게 움직일수록 진행 방향으로 늘어나고 위아래로 눌린다.
+                    final speed = (_position.velocity * _slotWidth).abs();
+                    final stretch = (speed / 2600).clamp(0.0, 0.28) * lift;
 
-                  final pill = _rectAt(
-                    slot,
-                    _slotWidth - 4,
-                    MonoonTabBar.barHeight - 12,
-                  );
-                  final lensWidth = _slotWidth * 1.4;
-                  final lensHeight =
-                      MonoonTabBar.barHeight + 2 * MonoonTabBar.lensOverhang;
-                  final lens = _rectAt(
-                    slot,
-                    (pill.width + (lensWidth - pill.width) * lift) *
-                        (1 + stretch),
-                    (pill.height + (lensHeight - pill.height) * lift) *
-                        (1 - stretch * 0.35),
-                  );
+                    final pill = _rectAt(
+                      slot,
+                      _slotWidth - 4,
+                      MonoonTabBar.barHeight - 12,
+                    );
+                    final lensWidth = _slotWidth * 1.4;
+                    final lensHeight =
+                        MonoonTabBar.barHeight + 2 * MonoonTabBar.lensOverhang;
+                    final lens = _rectAt(
+                      slot,
+                      (pill.width + (lensWidth - pill.width) * lift) *
+                          (1 + stretch),
+                      (pill.height + (lensHeight - pill.height) * lift) *
+                          (1 - stretch * 0.35),
+                    );
 
-                  final barBox =
-                      _barKey.currentContext?.findRenderObject() as RenderBox?;
-                  final barOrigin = barBox != null && barBox.attached
-                      ? barBox.localToGlobal(Offset.zero)
-                      : Offset.zero;
+                    final barBox =
+                        _barKey.currentContext?.findRenderObject()
+                            as RenderBox?;
+                    final barOrigin = barBox != null && barBox.attached
+                        ? barBox.localToGlobal(Offset.zero)
+                        : Offset.zero;
 
-                  return Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Positioned.fill(
-                        child: Transform.scale(
-                          // 렌즈가 부풀면 바도 조금 커진다.
-                          scale: 1 + 0.03 * lift,
-                          child: GlassSurface(
-                            key: _barKey,
-                            borderRadius: BorderRadius.circular(
-                              MonoonTabBar.barHeight / 2,
-                            ),
-                            child: Stack(
-                              children: [
-                                Positioned.fromRect(
-                                  rect: pill,
-                                  child: Opacity(
-                                    key: const ValueKey('tab-selection'),
-                                    opacity: (1 - lift).clamp(0.0, 1.0),
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        color: MonoonTabBar.selectionColor,
-                                        borderRadius: BorderRadius.circular(
-                                          pill.height / 2,
+                    return Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned.fill(
+                          child: Transform.scale(
+                            // 렌즈가 부풀면 바도 조금 커진다.
+                            scale: 1 + 0.03 * lift,
+                            child: GlassSurface(
+                              key: _barKey,
+                              borderRadius: BorderRadius.circular(
+                                MonoonTabBar.barHeight / 2,
+                              ),
+                              child: Stack(
+                                children: [
+                                  Positioned.fromRect(
+                                    rect: pill,
+                                    child: Opacity(
+                                      key: const ValueKey('tab-selection'),
+                                      opacity: (1 - lift).clamp(0.0, 1.0),
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          color: MonoonTabBar.selectionColor,
+                                          borderRadius: BorderRadius.circular(
+                                            pill.height / 2,
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: MonoonTabBar.innerPadding,
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: MonoonTabBar.innerPadding,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        item(MonoonTab.map),
+                                        item(MonoonTab.neighbors),
+                                        Expanded(
+                                          child: Center(
+                                            child: ShutterButton(
+                                              onTap: widget.onShutter,
+                                            ),
+                                          ),
+                                        ),
+                                        item(MonoonTab.alerts),
+                                        item(MonoonTab.me),
+                                      ],
+                                    ),
                                   ),
-                                  child: Row(
-                                    children: [
-                                      item(MonoonTab.map),
-                                      item(MonoonTab.neighbors),
-                                      Expanded(
-                                        child: Center(
-                                          child: ShutterButton(
-                                            onTap: widget.onShutter,
+                                  if (_focusedTab case final focused?)
+                                    Positioned.fromRect(
+                                      rect: _rectAt(
+                                        _slotOf(focused).toDouble(),
+                                        _slotWidth - 2,
+                                        MonoonTabBar.barHeight - 10,
+                                      ),
+                                      child: IgnorePointer(
+                                        child: DecoratedBox(
+                                          key: const ValueKey('tab-focus'),
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(
+                                              (MonoonTabBar.barHeight - 10) / 2,
+                                            ),
+                                            border: Border.all(
+                                              color: scheme.onSurface,
+                                              width: 2,
+                                            ),
                                           ),
                                         ),
                                       ),
-                                      item(MonoonTab.alerts),
-                                      item(MonoonTab.me),
-                                    ],
-                                  ),
-                                ),
-                              ],
+                                    ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      if (lift > 0.02)
-                        Positioned.fromRect(
-                          rect: lens,
-                          child: IgnorePointer(
-                            child: LiquidLens(
-                              globalOrigin: barOrigin + lens.topLeft,
-                              strength: lift.clamp(0.0, 1.0),
-                              aberration: 0.8 + stretch * 5,
+                        if (lift > 0.02)
+                          Positioned.fromRect(
+                            rect: lens,
+                            child: IgnorePointer(
+                              child: LiquidLens(
+                                globalOrigin: barOrigin + lens.topLeft,
+                                strength: lift.clamp(0.0, 1.0),
+                                aberration: 0.8 + stretch * 5,
+                              ),
                             ),
                           ),
-                        ),
-                    ],
-                  );
-                },
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
           );
@@ -439,38 +512,72 @@ class _MonoonTabBarState extends State<MonoonTabBar>
 }
 
 /// 흰 바탕에 강조 색 테두리만 두른 셔터.
-class ShutterButton extends StatelessWidget {
+class ShutterButton extends StatefulWidget {
   const ShutterButton({super.key, required this.onTap, this.size = 52});
 
   final VoidCallback onTap;
   final double size;
 
   @override
+  State<ShutterButton> createState() => _ShutterButtonState();
+}
+
+class _ShutterButtonState extends State<ShutterButton> {
+  bool _focused = false;
+
+  void _shoot() {
+    HapticFeedback.lightImpact();
+    widget.onTap();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final accent = MonoonColors.of(context).accent;
     final ink = Theme.of(context).colorScheme.onSurface;
+    final size = widget.size;
 
     return Semantics(
       button: true,
       label: '영상 찍기',
-      child: GestureDetector(
-        onTap: () {
-          HapticFeedback.lightImpact();
-          onTap();
-        },
-        child: Container(
-          width: size,
-          height: size,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white,
-            border: Border.all(color: accent, width: 4),
+      // 외장 키보드로 포커스를 옮기고 Enter나 Space로 누를 수 있게 한다.
+      child: FocusableActionDetector(
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              _shoot();
+              return null;
+            },
           ),
-          child: Container(
-            width: size * 0.28,
-            height: size * 0.28,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: ink),
+        },
+        onShowFocusHighlight: (shown) => setState(() => _focused = shown),
+        child: GestureDetector(
+          onTap: _shoot,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: _focused
+                  ? Border.all(
+                      color: ink,
+                      width: 2,
+                      strokeAlign: BorderSide.strokeAlignOutside,
+                    )
+                  : null,
+            ),
+            child: Container(
+              width: size,
+              height: size,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white,
+                border: Border.all(color: accent, width: 4),
+              ),
+              child: Container(
+                width: size * 0.28,
+                height: size * 0.28,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: ink),
+              ),
+            ),
           ),
         ),
       ),
