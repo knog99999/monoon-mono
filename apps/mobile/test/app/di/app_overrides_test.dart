@@ -24,6 +24,10 @@ final _declared = <ProviderListenable<Object?>>[
   toggleLikeProvider,
   markSeenProvider,
   openCellProvider,
+  watchCommentsProvider,
+  addCommentProvider,
+  deleteCommentProvider,
+  toggleCommentLikeProvider,
   postVideoProvider,
 ];
 

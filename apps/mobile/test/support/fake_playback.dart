@@ -29,6 +29,12 @@ class FakePlayback implements VideoPlayback {
   /// 처음부터 재생한 횟수.
   int played = 0;
 
+  /// 지금 멈춰 있는지. 멈춘 곳부터 이어서 재생하면 다시 거짓이 된다.
+  bool paused = false;
+
+  /// 멈춘 횟수.
+  int pauses = 0;
+
   @override
   Future<Duration> prepare() async {
     await gate?.future;
@@ -42,7 +48,19 @@ class FakePlayback implements VideoPlayback {
       ColoredBox(key: Key('fake-playback-$filePath'), color: Colors.teal);
 
   @override
-  Future<void> playFromStart() async => played++;
+  Future<void> playFromStart() async {
+    played++;
+    paused = false;
+  }
+
+  @override
+  Future<void> pause() async {
+    pauses++;
+    paused = true;
+  }
+
+  @override
+  Future<void> resume() async => paused = false;
 
   @override
   Future<void> dispose() async => disposed = true;

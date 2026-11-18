@@ -24,6 +24,12 @@ abstract class VideoPlayback {
   /// 처음부터 소리와 함께 재생한다.
   Future<void> playFromStart();
 
+  /// 지금 장면에서 멈춘다. 댓글 창을 여는 동안 쓴다.
+  Future<void> pause();
+
+  /// 멈춘 곳부터 이어서 재생한다.
+  Future<void> resume();
+
   /// 재생을 멈추고 쓰던 것을 모두 놓는다. 준비하는 도중에 불러도 된다.
   Future<void> dispose();
 }
@@ -75,6 +81,26 @@ class FileVideoPlayback implements VideoPlayback {
       await _player.play();
     } on Exception {
       // 재생하지 못하면 마지막으로 보이던 장면에 머문다.
+    }
+  }
+
+  @override
+  Future<void> pause() async {
+    if (_disposed) return;
+    try {
+      await _player.pause();
+    } on Exception {
+      // 멈추지 못하면 그대로 둔다.
+    }
+  }
+
+  @override
+  Future<void> resume() async {
+    if (_disposed) return;
+    try {
+      await _player.play();
+    } on Exception {
+      // 이어서 재생하지 못하면 마지막으로 보이던 장면에 머문다.
     }
   }
 
