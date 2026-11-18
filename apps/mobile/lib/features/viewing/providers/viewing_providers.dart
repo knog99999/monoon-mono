@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:monoon/domain/usecases/comments.dart';
 import 'package:monoon/domain/usecases/likes.dart';
+import 'package:monoon/domain/usecases/neighbors.dart';
 import 'package:monoon/domain/usecases/open_cell.dart';
 import 'package:monoon/domain/usecases/seen.dart';
 import 'package:monoon/features/viewing/playback/video_playback.dart';
@@ -49,5 +50,25 @@ final deleteCommentProvider = Provider<DeleteComment>(
 
 /// 댓글의 좋아요를 누르거나 취소한다.
 final toggleCommentLikeProvider = Provider<ToggleCommentLike>(
+  (ref) => throw UnimplementedError('app/di에서 연결해야 한다'),
+);
+
+/// 영상을 올린 사람과 나의 관계를 지켜본다.
+final watchNeighborStatusProvider = Provider<WatchNeighborStatus>(
+  (ref) => throw UnimplementedError('app/di에서 연결해야 한다'),
+);
+
+/// 영상을 올린 사람을 이웃으로 추가한다.
+final addNeighborProvider = Provider<AddNeighbor>(
+  (ref) => throw UnimplementedError('app/di에서 연결해야 한다'),
+);
+
+/// 이웃에서 뺀다.
+final removeNeighborProvider = Provider<RemoveNeighbor>(
+  (ref) => throw UnimplementedError('app/di에서 연결해야 한다'),
+);
+
+/// 한 사람의 최근 24시간 영상을 이어서 볼 수 있게 묶는다.
+final openPersonProvider = Provider<OpenPerson>(
   (ref) => throw UnimplementedError('app/di에서 연결해야 한다'),
 );

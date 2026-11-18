@@ -7,6 +7,7 @@ import 'package:monoon/domain/entities/my_likes.dart';
 import 'package:monoon/features/location/providers/location_providers.dart';
 import 'package:monoon/features/map/providers/map_providers.dart';
 import 'package:monoon/features/posting/providers/posting_providers.dart';
+import 'package:monoon/features/social/providers/social_providers.dart';
 import 'package:monoon/features/viewing/providers/viewing_providers.dart';
 
 import '../../support/fake_overrides.dart';
@@ -28,6 +29,12 @@ final _declared = <ProviderListenable<Object?>>[
   addCommentProvider,
   deleteCommentProvider,
   toggleCommentLikeProvider,
+  watchNeighborStatusProvider,
+  addNeighborProvider,
+  removeNeighborProvider,
+  openPersonProvider,
+  socialWatchNeighborsProvider,
+  watchNeighborFeedProvider,
   postVideoProvider,
 ];
 

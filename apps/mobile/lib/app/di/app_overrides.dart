@@ -2,18 +2,21 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:monoon/data/device/device_place_locator.dart';
 import 'package:monoon/data/sample/sample_comment_repository.dart';
 import 'package:monoon/data/sample/sample_like_repository.dart';
+import 'package:monoon/data/sample/sample_neighbor_repository.dart';
 import 'package:monoon/data/sample/sample_neighborhood_repository.dart';
 import 'package:monoon/data/sample/sample_seen_repository.dart';
 import 'package:monoon/domain/entities/my_place.dart';
 import 'package:monoon/domain/failures/locate_failure.dart';
 import 'package:monoon/domain/repositories/comment_repository.dart';
 import 'package:monoon/domain/repositories/like_repository.dart';
+import 'package:monoon/domain/repositories/neighbor_repository.dart';
 import 'package:monoon/domain/repositories/neighborhood_repository.dart';
 import 'package:monoon/domain/repositories/place_locator.dart';
 import 'package:monoon/domain/repositories/seen_repository.dart';
 import 'package:monoon/domain/usecases/comments.dart';
 import 'package:monoon/domain/usecases/likes.dart';
 import 'package:monoon/domain/usecases/neighborhood.dart';
+import 'package:monoon/domain/usecases/neighbors.dart';
 import 'package:monoon/domain/usecases/open_cell.dart';
 import 'package:monoon/domain/usecases/seen.dart';
 import 'package:monoon/features/location/providers/location_providers.dart';
@@ -21,6 +24,7 @@ import 'package:monoon/features/map/providers/map_providers.dart';
 import 'package:monoon/features/posting/providers/posting_providers.dart';
 import 'package:monoon/features/posting/recorder/camera_video_recorder.dart';
 import 'package:monoon/features/posting/widgets/recorded_video_preview.dart';
+import 'package:monoon/features/social/providers/social_providers.dart';
 import 'package:monoon/features/viewing/playback/video_playback.dart';
 import 'package:monoon/features/viewing/providers/viewing_providers.dart';
 
@@ -38,6 +42,7 @@ final List<Override> appOverrides = [
     likes: SampleLikeRepository(),
     seen: SampleSeenRepository(),
     comments: SampleCommentRepository(),
+    neighbors: SampleNeighborRepository(),
   ),
 ];
 
@@ -66,6 +71,7 @@ List<Override> useCaseOverrides({
   required LikeRepository likes,
   required SeenRepository seen,
   required CommentRepository comments,
+  required NeighborRepository neighbors,
 }) => [
   mapWatchNeighborhoodProvider.overrideWithValue(
     WatchNeighborhood(neighborhood),
@@ -82,6 +88,14 @@ List<Override> useCaseOverrides({
   addCommentProvider.overrideWithValue(AddComment(comments)),
   deleteCommentProvider.overrideWithValue(DeleteComment(comments)),
   toggleCommentLikeProvider.overrideWithValue(ToggleCommentLike(comments)),
+  watchNeighborStatusProvider.overrideWithValue(WatchNeighborStatus(neighbors)),
+  addNeighborProvider.overrideWithValue(AddNeighbor(neighbors)),
+  removeNeighborProvider.overrideWithValue(RemoveNeighbor(neighbors)),
+  openPersonProvider.overrideWithValue(OpenPerson(neighborhood)),
+  socialWatchNeighborsProvider.overrideWithValue(WatchNeighbors(neighbors)),
+  watchNeighborFeedProvider.overrideWithValue(
+    WatchNeighborFeed(neighbors: neighbors, neighborhood: neighborhood),
+  ),
 ];
 
 /// 내가 있는 곳을 알아낼 때마다 예시 저장소에 알려 주는 위치 장치.

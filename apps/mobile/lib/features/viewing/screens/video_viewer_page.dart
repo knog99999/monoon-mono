@@ -7,6 +7,7 @@ import 'package:monoon/core/utils/format_age.dart';
 import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
 import 'package:monoon/domain/entities/my_likes.dart';
+import 'package:monoon/domain/entities/neighbor.dart';
 import 'package:monoon/domain/entities/story.dart';
 import 'package:monoon/domain/entities/video_post.dart';
 import 'package:monoon/features/viewing/playback/video_playback.dart';
@@ -33,7 +34,15 @@ class VideoViewerPage extends StatefulWidget {
     required this.stories,
     this.initialIndex = 0,
     this.now,
+    this.title,
+    this.subtitle,
   });
+
+  /// 위쪽에 보여줄 제목. 주지 않으면 칸 이름이다.
+  final String? title;
+
+  /// 제목 아래의 설명. 주지 않으면 칸의 최근 24시간 영상 수다.
+  final String? subtitle;
 
   /// 들어온 칸. 이 칸이 아닌 곳에서 올린 영상은 동 이름까지만 보여준다.
   final String cellId;
@@ -117,7 +126,7 @@ class _VideoViewerPageState extends State<VideoViewerPage> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            '${widget.cellName} 칸',
+                            widget.title ?? '${widget.cellName} 칸',
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 15,
@@ -125,7 +134,8 @@ class _VideoViewerPageState extends State<VideoViewerPage> {
                             ),
                           ),
                           Text(
-                            '최근 24시간 · 영상 ${widget.videoCount}개',
+                            widget.subtitle ??
+                                '최근 24시간 · 영상 ${widget.videoCount}개',
                             style: const TextStyle(
                               color: Color(0xA6FFFFFF),
                               fontSize: 11,
@@ -233,8 +243,8 @@ class _StoryPageState extends ConsumerState<_StoryPage>
   /// 넘어갔는지 알아내는 데 쓴다.
   int _request = 0;
 
-  /// 댓글 창이 열려 있는지. 열려 있는 동안에는 영상과 시계가 멈춰 있다.
-  bool _commentsOpen = false;
+  /// 댓글 창이나 묻는 창이 영상을 가리고 있는지. 가리는 동안에는 영상과 시계가 멈춰 있다.
+  bool _held = false;
 
   List<VideoPost> get _videos => widget.story.videos;
   VideoPost get _video => _videos[_index];
@@ -333,8 +343,8 @@ class _StoryPageState extends ConsumerState<_StoryPage>
     // 재생이 시작된 영상은 본 것으로 친다. 넘기다가 일부만 보인 영상은 재생되지 않으므로 치지 않는다.
     ref.read(markSeenProvider)(_video);
     _playback.duration = length;
-    // 댓글 창을 연 사이에 영상 준비가 끝났으면, 창을 닫을 때까지 처음 장면에서 기다린다.
-    if (_commentsOpen) {
+    // 창을 연 사이에 영상 준비가 끝났으면, 창을 닫을 때까지 처음 장면에서 기다린다.
+    if (_held) {
       _playback.value = 0;
       unawaited(_player?.pause());
       return;
@@ -342,23 +352,31 @@ class _StoryPageState extends ConsumerState<_StoryPage>
     _playback.forward(from: 0);
   }
 
-  /// 댓글 창을 연다. 여는 동안 영상과 시계를 멈추고, 닫으면 멈춘 곳부터 이어서 재생한다.
+  /// [show]로 띄운 창이 떠 있는 동안 영상과 시계를 멈추고, 닫히면 멈춘 곳부터 이어서 재생한다.
   ///
-  /// 멈추지 않으면 그 사람의 다음 영상으로 넘어가서, 보던 댓글과 영상이 어긋난다.
-  Future<void> _openComments() async {
-    final video = _video;
-    _commentsOpen = true;
+  /// 멈추지 않으면 그 사람의 다음 영상으로 넘어가서, 창에서 보던 영상과 뒤의 영상이 어긋난다.
+  Future<T> _hold<T>(Future<T> Function() show) async {
+    _held = true;
     _playback.stop();
     unawaited(_player?.pause());
-
-    await showCommentsSheet(context, video: video);
-
-    _commentsOpen = false;
-    if (!mounted || !widget.active) return;
-    if (_playback.duration != null && _playback.value < 1) {
-      _playback.forward();
-      unawaited(_player?.resume());
+    try {
+      return await show();
+    } finally {
+      _held = false;
+      if (mounted &&
+          widget.active &&
+          _playback.duration != null &&
+          _playback.value < 1) {
+        _playback.forward();
+        unawaited(_player?.resume());
+      }
     }
+  }
+
+  /// 지금 영상의 댓글 창을 연다.
+  Future<void> _openComments() {
+    final video = _video;
+    return _hold(() => showCommentsSheet(context, video: video));
   }
 
   /// 재생을 멈춘다. 다른 사람으로 넘어가 이 화면을 보고 있지 않을 때 부른다.
@@ -464,6 +482,8 @@ class _StoryPageState extends ConsumerState<_StoryPage>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    _NeighborButton(video: video, hold: _hold),
+                    const SizedBox(height: 10),
                     _LikeButton(video: video),
                     const SizedBox(height: 6),
                     _CommentButton(video: video, onTap: _openComments),
@@ -620,6 +640,165 @@ class _LikeButton extends ConsumerWidget {
               Text(
                 '${likes.likesOf(video)}',
                 style: TextStyle(color: color, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 영상을 올린 사람의 아바타와 이웃 버튼. 내 영상에는 보이지 않는다.
+///
+/// 처음 이웃으로 추가할 때는 내 지난 위치가 그 사람에게 보인다는 점을 안내하고 한 번 더 묻는다.
+/// 규칙의 정본은 `docs/function-spec/social.md`의 "이웃"이다.
+class _NeighborButton extends ConsumerWidget {
+  const _NeighborButton({required this.video, required this.hold});
+
+  final VideoPost video;
+
+  /// 묻는 창이 떠 있는 동안 영상을 멈춰 둔다.
+  final Future<T> Function<T>(Future<T> Function() show) hold;
+
+  Future<void> _onTap(
+    BuildContext context,
+    WidgetRef ref,
+    NeighborStatus status,
+  ) async {
+    if (status == NeighborStatus.none) {
+      if (!ref.read(neighborNoticeShownProvider)) {
+        final confirmed = await _ask(
+          context,
+          title: '${video.author}님을 이웃으로 추가할까요?',
+          message:
+              '${video.author}님의 영상이 이웃 탭에 모여요.\n'
+              '그리고 내가 지난 영상을 올린 칸의 위치가 ${video.author}님에게 보여요.',
+          confirm: '추가',
+        );
+        if (confirmed != true) return;
+        ref.read(neighborNoticeShownProvider.notifier).markShown();
+      }
+      await ref.read(addNeighborProvider)(video);
+      return;
+    }
+
+    final confirmed = await _ask(
+      context,
+      title: '${video.author}님을 이웃에서 뺄까요?',
+      message: '내 지난 영상을 올린 칸의 위치가 ${video.author}님에게 더 이상 보이지 않아요.',
+      confirm: '빼기',
+    );
+    if (confirmed == true) {
+      await ref.read(removeNeighborProvider)(video.authorId);
+    }
+  }
+
+  Future<bool?> _ask(
+    BuildContext context, {
+    required String title,
+    required String message,
+    required String confirm,
+  }) => hold(
+    () => showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(confirm),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(neighborStatusProvider(video.authorId)).value;
+    if (status == null || status == NeighborStatus.me) {
+      return const SizedBox.shrink();
+    }
+
+    final added = status != NeighborStatus.none;
+    final label = switch (status) {
+      NeighborStatus.mutual => '서로이웃',
+      NeighborStatus.neighbor => '이웃',
+      _ => '이웃 추가',
+    };
+
+    return Semantics(
+      container: true,
+      button: true,
+      label: added
+          ? '$label, ${video.author}님 이웃에서 빼기'
+          : '${video.author}님 이웃 추가',
+      onTap: () => _onTap(context, ref, status),
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _onTap(context, ref, status),
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 44,
+                height: 48,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.topCenter,
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: const Color(0x33FFFFFF),
+                        border: Border.all(color: Colors.white, width: 1.5),
+                      ),
+                      child: Text(
+                        video.author.characters.first,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      bottom: 0,
+                      child: Container(
+                        width: 20,
+                        height: 20,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: added ? Colors.white : Colors.black,
+                          border: Border.all(color: Colors.white, width: 1.5),
+                        ),
+                        child: MonoonIcon(
+                          added ? MonoonIcons.check : MonoonIcons.add,
+                          size: 14,
+                          color: added ? Colors.black : Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: const TextStyle(color: Colors.white, fontSize: 11),
               ),
             ],
           ),

@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:monoon/domain/entities/comment.dart';
 import 'package:monoon/domain/entities/my_likes.dart';
+import 'package:monoon/domain/entities/neighbor.dart';
+import 'package:monoon/domain/entities/story.dart';
 import 'package:monoon/domain/usecases/open_cell.dart';
 import 'package:monoon/features/viewing/providers/viewing_providers.dart';
 
@@ -19,4 +21,31 @@ final openedCellProvider = FutureProvider.autoDispose
 final commentsProvider = StreamProvider.autoDispose
     .family<List<Comment>, String>(
       (ref, videoId) => ref.watch(watchCommentsProvider)(videoId),
+    );
+
+/// 영상을 올린 사람과 나의 관계.
+final neighborStatusProvider = StreamProvider.autoDispose
+    .family<NeighborStatus, String>(
+      (ref, authorId) => ref.watch(watchNeighborStatusProvider)(authorId),
+    );
+
+/// 이웃으로 처음 추가할 때의 안내를 이미 보여줬는지.
+///
+/// 지금은 앱을 실행하는 동안 한 번만 보여준다. 서버를 붙이면 계정마다 한 번으로 바꾼다.
+final neighborNoticeShownProvider = NotifierProvider<NeighborNoticeShown, bool>(
+  NeighborNoticeShown.new,
+);
+
+class NeighborNoticeShown extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void markShown() => state = true;
+}
+
+/// 한 사람의 영상 묶음. 화면을 닫으면 버리고, 다시 열면 그때의 영상으로 다시 묶는다.
+final openedPersonProvider = FutureProvider.autoDispose
+    .family<Story?, ({String authorId, String? videoId})>(
+      (ref, key) =>
+          ref.watch(openPersonProvider)(key.authorId, videoId: key.videoId),
     );

@@ -2,10 +2,12 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:monoon/app/di/app_overrides.dart';
 import 'package:monoon/data/sample/sample_comment_repository.dart';
 import 'package:monoon/data/sample/sample_like_repository.dart';
+import 'package:monoon/data/sample/sample_neighbor_repository.dart';
 import 'package:monoon/data/sample/sample_neighborhood_repository.dart';
 import 'package:monoon/data/sample/sample_seen_repository.dart';
 import 'package:monoon/domain/repositories/comment_repository.dart';
 import 'package:monoon/domain/repositories/like_repository.dart';
+import 'package:monoon/domain/repositories/neighbor_repository.dart';
 import 'package:monoon/domain/repositories/neighborhood_repository.dart';
 import 'package:monoon/domain/repositories/place_locator.dart';
 import 'package:monoon/domain/repositories/seen_repository.dart';
@@ -31,6 +33,7 @@ List<Override> fakeOverrides({
   LikeRepository? likes,
   SeenRepository? seen,
   CommentRepository? comments,
+  NeighborRepository? neighbors,
 }) {
   final neighborhoodRepository = neighborhood ?? SampleNeighborhoodRepository();
   final placeLocator = locator ?? FakeLocator();
@@ -54,6 +57,8 @@ List<Override> fakeOverrides({
       seen: seen ?? SampleSeenRepository(),
       // 테스트가 예시 댓글에 기대지 않도록 빈 채로 시작한다.
       comments: comments ?? SampleCommentRepository(seed: false),
+      // 테스트가 예시 이웃에 기대지 않도록 빈 채로 시작한다.
+      neighbors: neighbors ?? SampleNeighborRepository(seed: false),
     ),
   ];
 }
