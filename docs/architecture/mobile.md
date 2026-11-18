@@ -39,13 +39,13 @@ lib/
     notifications/       알림 탭
     me/                  나 탭
   domain/              제품 규칙. Flutter를 모른다
-    entities/            칸, 영상, 내가 있는 곳 같은 개념
+    entities/            칸, 영상, 내가 있는 곳 같은 개념. 칸 격자 계산(`cell_grid.dart`)
     repositories/        저장소 계약 (무엇을 할 수 있는지만)
     usecases/            한 가지 일. 예: 영상 올리기, 재생 순서 정하기
     failures/            실패의 종류
   data/                외부 연동
     supabase/            Supabase를 부르는 코드
-    device/              위치, 칸 계산, 주소 변환
+    device/              위치, 주소 변환
     public_data/         공공데이터포털을 부르는 코드 (장소 태그의 명소와 가게)
     sample/              서버 없이 쓰는 예시 데이터
     dto/                 서버와 주고받는 모양
@@ -115,7 +115,7 @@ app ──▶ features ──▶ domain ◀── data
 | 패키지 | 쓸 수 있는 곳 |
 | --- | --- |
 | Supabase | `data`, `app`(초기화만) |
-| 위치, 칸 계산, 주소 변환 (`geolocator`, `h3_flutter`, `geocoding`) | `data` |
+| 위치, 주소 변환 (`geolocator`, `geocoding`) | `data` |
 | Riverpod | `app`, `features` |
 | go_router | `app`, `features` |
 | 카메라, 영상 재생, 네이버 지도 (`camera`, `video_player`, 지도 SDK) | `features` |
@@ -198,7 +198,7 @@ loadCellStoriesProvider.overrideWith(
 
 | 종류 | 예 | 계약 | 구현 |
 | --- | --- | --- | --- |
-| 값을 돌려준다 | 내 위치, 칸 계산, 주소 변환 | `domain/repositories` | `data/device` |
+| 값을 돌려준다 | 내 위치, 주소 변환 | `domain/repositories` | `data/device` |
 | 위젯을 돌려준다 | 카메라 미리보기, 영상 재생, 지도 배경 | 그 기능 안 | 그 기능 안 |
 
 위젯을 돌려주는 장치는 `domain`에 둘 수 없다. `domain`은 Flutter를 모르기 때문이다.
