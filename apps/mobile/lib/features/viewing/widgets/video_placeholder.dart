@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/domain/entities/video_post.dart';
 
 const _tints = [
@@ -39,8 +40,8 @@ class VideoPlaceholder extends StatelessWidget {
       color: _tints[index % _tints.length],
       child: showIcon
           ? Center(
-              child: Icon(
-                Icons.play_arrow_rounded,
+              child: MonoonIcon(
+                MonoonIcons.playFill,
                 size: iconSize,
                 color: const Color(0x40FFFFFF),
               ),

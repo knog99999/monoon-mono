@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
 import 'package:monoon/designsystem/theme/app_theme.dart';
 import 'package:monoon/domain/entities/video_post.dart';
@@ -93,3 +94,9 @@ Future<void> settle(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 500));
 }
+
+/// 화면에서 [icon]을 그린 곳을 찾는다.
+Finder findIcon(MonoonIcons icon) => find.byWidgetPredicate(
+  (widget) => widget is MonoonIcon && widget.icon == icon,
+  description: '아이콘 $icon',
+);

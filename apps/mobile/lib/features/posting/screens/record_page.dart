@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
 import 'package:monoon/domain/entities/video_post.dart';
 import 'package:monoon/features/posting/recorder/video_recorder.dart';
@@ -236,7 +237,7 @@ class _TopBar extends StatelessWidget {
       child: Row(
         children: [
           IconButton(
-            icon: const Icon(Icons.close),
+            icon: const MonoonIcon(MonoonIcons.close),
             color: Colors.white,
             tooltip: '닫기',
             onPressed: () => Navigator.of(context).pop(),
@@ -264,7 +265,7 @@ class _TopBar extends StatelessWidget {
             width: 48,
             child: showSwitch
                 ? IconButton(
-                    icon: const Icon(Icons.cameraswitch_outlined),
+                    icon: const MonoonIcon(MonoonIcons.cameraSwitch),
                     color: Colors.white,
                     tooltip: '카메라 전환',
                     onPressed: onSwitch,

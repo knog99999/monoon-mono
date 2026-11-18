@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
 
 /// 하단 탭. 순서가 화면 순서이자 `IndexedStack`의 순서다.
 enum MonoonTab {
-  map('지도', Icons.map_outlined),
-  neighbors('이웃', Icons.people_outline),
-  alerts('알림', Icons.notifications_none),
-  me('나', Icons.person_outline);
+  map('지도', MonoonIcons.map),
+  neighbors('이웃', MonoonIcons.group),
+  alerts('알림', MonoonIcons.bell),
+  me('나', MonoonIcons.user);
 
   const MonoonTab(this.label, this.icon);
 
   final String label;
-  final IconData icon;
+  final MonoonIcons icon;
 }
 
 /// 탭 네 개 사이에 셔터가 놓인 하단 바.
@@ -48,7 +49,7 @@ class MonoonTabBar extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(tab.icon, color: color, size: 24),
+                MonoonIcon(tab.icon, color: color, size: 24),
                 const SizedBox(height: 2),
                 Text(tab.label, style: TextStyle(color: color, fontSize: 11)),
               ],

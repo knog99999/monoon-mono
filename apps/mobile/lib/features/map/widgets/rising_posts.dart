@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
 import 'package:monoon/domain/entities/map_cell.dart';
 import 'package:monoon/domain/entities/video_post.dart';
@@ -262,8 +263,8 @@ class _HexThumb extends StatelessWidget {
         height: 22,
         color: const Color(0xFFEEF0F2),
         alignment: Alignment.center,
-        child: const Icon(
-          Icons.play_arrow_rounded,
+        child: const MonoonIcon(
+          MonoonIcons.playFill,
           size: 13,
           color: Color(0xFF666666),
         ),
