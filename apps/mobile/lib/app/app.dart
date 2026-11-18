@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:monoon/app/router/app_router.dart';
@@ -61,10 +62,17 @@ class _MonoonAppState extends ConsumerState<MonoonApp> {
         routerConfig: _router,
         // 위치 확인 가드. 내 칸을 알기 전에는 어떤 경로도 보여주지 않고,
         // 알고 나면 원래 가려던 경로를 그대로 보여준다.
-        builder: (context, child) => LocationGate(
-          locator: _locator,
-          onPlaceChanged: (place) => _place.value = place,
-          builder: (context) => child!,
+        //
+        // 상태바는 흰 화면 위라서 검은 아이콘을 기본으로 쓴다. 영상 보기처럼 어두운
+        // 화면은 그 화면이 흰 아이콘으로 덮어쓰고, 닫히면 다시 이 기본으로 돌아온다.
+        // 화면마다 정해 두지 않으면 앞 화면이 바꾼 색이 그대로 남는다.
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.dark,
+          child: LocationGate(
+            locator: _locator,
+            onPlaceChanged: (place) => _place.value = place,
+            builder: (context) => child!,
+          ),
         ),
       ),
     );

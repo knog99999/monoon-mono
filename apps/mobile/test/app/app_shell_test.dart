@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/app/app.dart';
@@ -491,6 +492,52 @@ void main() {
         Routes.person('a', videoId: 'v', showComments: true),
         '/people/a?video=v&comments=1',
       );
+    });
+  });
+
+  group('상태바', () {
+    /// 지금 상태바에 쓰인 아이콘의 밝기.
+    Brightness? statusBarIcons() =>
+        SystemChrome.latestStyle?.statusBarIconBrightness;
+
+    testWidgets('앱을 여는 화면과 지도에서는 흰 바탕 위라 검은 아이콘을 쓴다', (tester) async {
+      final locator = FakeLocator()..gate = Completer<void>();
+      await _pumpApp(tester, locator: locator);
+      expect(find.byType(MonoonWordmark), findsOneWidget);
+      expect(statusBarIcons(), Brightness.dark);
+
+      locator.gate!.complete();
+      // 확인 화면의 워드마크(SVG)를 불러오는 차례가 하나 더 있다.
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(MapPage), findsOneWidget);
+      expect(statusBarIcons(), Brightness.dark);
+    });
+
+    testWidgets('영상을 보는 동안에는 흰 아이콘을 쓰고, 닫으면 다시 검은 아이콘으로 돌아온다', (tester) async {
+      await _pumpApp(tester);
+
+      await tester.tap(find.text('성수역 · 내 칸'));
+      await _settle(tester);
+      expect(find.byType(CellScreen), findsOneWidget);
+      expect(statusBarIcons(), Brightness.light);
+
+      await tester.tap(find.byTooltip('지도로 돌아가기'));
+      await _settle(tester);
+      expect(find.byType(MapPage), findsOneWidget);
+      expect(statusBarIcons(), Brightness.dark);
+    });
+    testWidgets('찍는 동안에는 흰 아이콘을 쓰고, 닫으면 다시 검은 아이콘으로 돌아온다', (tester) async {
+      await _pumpApp(tester);
+
+      await tester.tap(find.byType(ShutterButton));
+      await _settle(tester);
+      expect(statusBarIcons(), Brightness.light);
+
+      await tester.tap(find.byTooltip('닫기'));
+      await _settle(tester);
+      expect(statusBarIcons(), Brightness.dark);
     });
   });
 
