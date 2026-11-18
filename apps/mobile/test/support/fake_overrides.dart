@@ -16,6 +16,8 @@ import 'package:monoon/domain/repositories/place_locator.dart';
 import 'package:monoon/domain/repositories/place_repository.dart';
 import 'package:monoon/domain/repositories/seen_repository.dart';
 import 'package:monoon/features/location/providers/location_providers.dart';
+import 'package:monoon/features/map/providers/map_providers.dart';
+import 'package:monoon/features/map/widgets/map_backdrop.dart';
 import 'package:monoon/features/posting/providers/posting_providers.dart';
 import 'package:monoon/features/posting/recorder/video_recorder.dart';
 import 'package:monoon/features/viewing/playback/video_playback.dart';
@@ -54,6 +56,8 @@ List<Override> fakeOverrides({
       recorderFactory ?? FakeRecorder.new,
     ),
     recordedVideoPreviewProvider.overrideWithValue(fakeVideoPreview),
+    // 테스트에는 지도 SDK가 없으니 단순한 배경을 그린다.
+    mapBackdropProvider.overrideWithValue(drawnMapBackdrop),
     videoPlaybackFactoryProvider.overrideWithValue(
       playbackFactory ?? FakePlaybacks().call,
     ),

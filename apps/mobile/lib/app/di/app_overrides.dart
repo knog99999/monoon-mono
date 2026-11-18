@@ -29,11 +29,13 @@ import 'package:monoon/domain/usecases/open_cell.dart';
 import 'package:monoon/domain/usecases/places.dart';
 import 'package:monoon/domain/usecases/seen.dart';
 import 'package:monoon/features/location/providers/location_providers.dart';
+import 'package:monoon/features/map/backdrop/naver_map_backdrop.dart';
 import 'package:monoon/features/map/providers/map_providers.dart';
+import 'package:monoon/features/map/widgets/map_backdrop.dart';
 import 'package:monoon/features/notifications/providers/notification_providers.dart';
 import 'package:monoon/features/posting/providers/posting_providers.dart';
 import 'package:monoon/features/posting/recorder/camera_video_recorder.dart';
-import 'package:monoon/features/posting/widgets/recorded_video_preview.dart';
+import 'package:monoon/features/posting/recorder/recorded_video_preview.dart';
 import 'package:monoon/features/social/providers/social_providers.dart';
 import 'package:monoon/features/viewing/playback/video_playback.dart';
 import 'package:monoon/features/viewing/providers/viewing_providers.dart';
@@ -90,7 +92,20 @@ List<Override> deviceOverrides({
     (context, video) => RecordedVideoPreview(video: video),
   ),
   videoPlaybackFactoryProvider.overrideWithValue(VideoPlayerPlayback.new),
+  mapBackdropProvider.overrideWithValue(
+    Env.naverMapClientId.isEmpty ? drawnMapBackdrop : _naverMap.backdrop,
+  ),
 ];
+
+/// 네이버 지도 장치. 앱을 시작할 때 준비하고, 지도 화면에 배경으로 넘긴다.
+final _naverMap = NaverMapDevice();
+
+/// 앱을 시작하기 전에 기기 장치를 준비한다. 지도 키가 있으면 네이버 지도를 준비한다.
+Future<void> prepareDevices() async {
+  if (Env.naverMapClientId.isNotEmpty) {
+    await _naverMap.prepare(Env.naverMapClientId);
+  }
+}
 
 /// 저장소로 기능들의 유스케이스를 만든다. 앱과 테스트가 함께 쓴다.
 ///

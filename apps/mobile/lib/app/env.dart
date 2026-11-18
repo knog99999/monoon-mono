@@ -10,4 +10,9 @@ abstract final class Env {
   static const publicDataServiceKey = String.fromEnvironment(
     'PUBLIC_DATA_SERVICE_KEY',
   );
+
+  /// 네이버 클라우드 콘솔의 Maps 애플리케이션 Client ID. 칸 뒤의 지도 배경에 쓴다.
+  ///
+  /// 비어 있으면 단순하게 그린 배경을 보여준다.
+  static const naverMapClientId = String.fromEnvironment('NAVER_MAP_CLIENT_ID');
 }

@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/data/sample/sample_neighborhood.dart';
+import 'package:monoon/domain/entities/map_cell.dart';
 import 'package:monoon/domain/entities/hex_offset.dart';
+import 'package:monoon/features/map/backdrop/map_view.dart';
+import 'package:monoon/features/map/providers/map_providers.dart';
 import 'package:monoon/features/map/screens/map_page.dart';
 import 'package:monoon/features/map/widgets/cell_tile.dart';
 import 'package:monoon/features/map/widgets/hex_geometry.dart';
+import 'package:monoon/features/map/widgets/logo_hole_clipper.dart';
 import 'package:monoon/features/map/widgets/rising_posts.dart';
 import 'package:monoon/features/viewing/screens/video_viewer_page.dart';
 
@@ -45,6 +50,107 @@ void main() {
     for (final name in ['응봉', '건대', '행당', '화양', '옥수', '청담']) {
       expect(find.text(name), findsNothing, reason: name);
     }
+  });
+
+  testWidgets('지도 배경을 가운데 칸의 번호와 화면의 칸 중심, 크기에 맞춰 깐다', (tester) async {
+    final views = <MapView?>[];
+    await pumpScreen(
+      tester,
+      ProviderScope(
+        overrides: [
+          mapBackdropProvider.overrideWithValue(
+            MapBackdropBuilder((context, view) {
+              views.add(view);
+              return const SizedBox.expand();
+            }),
+          ),
+        ],
+        child: Scaffold(
+          body: MapPage(neighborhood: sampleNeighborhood, seed: 1),
+        ),
+      ),
+      size: _screen,
+    );
+
+    final view = views.last!;
+    expect(view.cellId, sampleNeighborhood.cells[HexOffset.center]!.id);
+    expect(view.size, _screen);
+    expect(view.cellCenter, layout.centerOf(HexOffset.center));
+    expect(view.cellRadius, layout.radius);
+  });
+
+  testWidgets('가운데 칸이 없으면 지도를 맞출 곳이 없어 단순한 배경을 깐다', (tester) async {
+    final views = <MapView?>[];
+    await pumpScreen(
+      tester,
+      ProviderScope(
+        overrides: [
+          mapBackdropProvider.overrideWithValue(
+            MapBackdropBuilder((context, view) {
+              views.add(view);
+              return const SizedBox.expand();
+            }),
+          ),
+        ],
+        child: const Scaffold(
+          body: MapPage(
+            neighborhood: Neighborhood(areaName: '빈 동네', cells: {}),
+          ),
+        ),
+      ),
+      size: _screen,
+    );
+
+    expect(views.last, isNull);
+  });
+
+  group('지도 로고', () {
+    Future<void> pump(WidgetTester tester, {required bool showsLogo}) =>
+        pumpScreen(
+          tester,
+          ProviderScope(
+            overrides: [
+              mapBackdropProvider.overrideWithValue(
+                MapBackdropBuilder(
+                  (context, view) => const SizedBox.expand(),
+                  showsLogo: showsLogo,
+                ),
+              ),
+            ],
+            child: Scaffold(
+              body: MapPage(neighborhood: sampleNeighborhood, seed: 1),
+            ),
+          ),
+          size: _screen,
+        );
+
+    testWidgets('지도 로고를 보여주는 배경이면 로고 자리에는 칸도 떠오르는 글도 그리지 않는다', (tester) async {
+      await pump(tester, showsLogo: true);
+
+      final clip = tester.widget<ClipPath>(
+        find.byWidgetPredicate(
+          (widget) => widget is ClipPath && widget.clipper is LogoHoleClipper,
+        ),
+      );
+      final clipper = clip.clipper! as LogoHoleClipper;
+      final path = clipper.getClip(_screen);
+      expect(path.contains(clipper.hole.center), isFalse);
+      expect(path.contains(layout.centerOf(HexOffset.center)), isTrue);
+      // 로고는 화면 왼쪽 아래에 있다.
+      expect(clipper.hole.center.dx, lessThan(_screen.width / 3));
+      expect(clipper.hole.center.dy, greaterThan(_screen.height / 2));
+    });
+
+    testWidgets('로고가 없는 배경이면 칸을 자르지 않는다', (tester) async {
+      await pump(tester, showsLogo: false);
+
+      expect(
+        find.byWidgetPredicate(
+          (widget) => widget is ClipPath && widget.clipper is LogoHoleClipper,
+        ),
+        findsNothing,
+      );
+    });
   });
 
   testWidgets('화면에 걸치는 열세 칸을 그리고, 화면 밖의 칸은 그리지 않는다', (tester) async {
