@@ -31,6 +31,18 @@ const _packageLayers = <String, Set<String>>{
   'flutter_naver_map': {'features'},
 };
 
+/// 위젯을 돌려주는 기기 장치의 SDK와, 그 SDK를 쓸 수 있는 기능의 장치 폴더.
+/// 화면(`screens/`)과 위젯(`widgets/`)은 SDK를 부르지 않고 provider로 받은 장치만 쓴다.
+/// 규칙의 정본은 `docs/architecture/mobile.md`의 "기기 기능"이다.
+const _deviceFolders = <String, Set<String>>{
+  'camera': {'lib/features/posting/recorder/'},
+  'video_player': {
+    'lib/features/posting/recorder/',
+    'lib/features/viewing/playback/',
+  },
+  'flutter_naver_map': {'lib/features/map/backdrop/'},
+};
+
 /// `data`가 쓸 수 없는 Flutter 라이브러리. 위젯을 만드는 것들이다.
 const _widgetLibraries = {'widgets', 'material', 'cupertino', 'rendering'};
 
@@ -109,6 +121,10 @@ String? _problemOf(String file, String target) {
   final layers = _packageLayers[package];
   if (layers != null && !layers.contains(layer)) {
     return '$layer는 $package 패키지를 쓸 수 없다';
+  }
+  final folders = _deviceFolders[package];
+  if (folders != null && !folders.any(file.startsWith)) {
+    return '$package는 ${folders.join(', ')} 안에서만 쓴다';
   }
   return null;
 }
@@ -294,6 +310,56 @@ void main() {
         ),
         isNull,
       );
+    });
+
+    test('기기 SDK는 기능의 장치 폴더에서만 쓰고, 화면과 위젯에서 쓰면 잡는다', () {
+      for (final (file, target) in [
+        (
+          'lib/features/map/screens/map_page.dart',
+          'package:flutter_naver_map/flutter_naver_map.dart',
+        ),
+        (
+          'lib/features/map/widgets/map_backdrop.dart',
+          'package:flutter_naver_map/flutter_naver_map.dart',
+        ),
+        (
+          'lib/features/posting/screens/record_page.dart',
+          'package:camera/camera.dart',
+        ),
+        (
+          'lib/features/posting/widgets/preview.dart',
+          'package:video_player/video_player.dart',
+        ),
+        (
+          'lib/features/viewing/screens/video_viewer_page.dart',
+          'package:video_player/video_player.dart',
+        ),
+        // 장치 폴더라도 다른 기능의 장치를 쓰는 것은 아니다. 폴더 이름만 보지 않는다.
+        ('lib/features/map/recorder/x.dart', 'package:camera/camera.dart'),
+      ]) {
+        expect(check(file, target), isNotNull, reason: '$file → $target');
+      }
+
+      for (final (file, target) in [
+        (
+          'lib/features/map/backdrop/naver_map_backdrop.dart',
+          'package:flutter_naver_map/flutter_naver_map.dart',
+        ),
+        (
+          'lib/features/posting/recorder/camera_video_recorder.dart',
+          'package:camera/camera.dart',
+        ),
+        (
+          'lib/features/posting/recorder/recorded_video_preview.dart',
+          'package:video_player/video_player.dart',
+        ),
+        (
+          'lib/features/viewing/playback/video_playback.dart',
+          'package:video_player/video_player.dart',
+        ),
+      ]) {
+        expect(check(file, target), isNull, reason: '$file → $target');
+      }
     });
 
     test('app은 모든 레이어를 부를 수 있다', () {

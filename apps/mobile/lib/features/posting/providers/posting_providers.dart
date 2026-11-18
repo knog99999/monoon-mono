@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:monoon/domain/usecases/neighborhood.dart';
 import 'package:monoon/domain/usecases/places.dart';
 import 'package:monoon/features/posting/recorder/video_recorder.dart';
-import 'package:monoon/features/posting/widgets/recorded_video_preview.dart';
+import 'package:monoon/features/posting/recorder/recorded_video_preview.dart';
 
 // 찍기와 올리기에 필요한 장치와 유스케이스. 실제 구현은 `app/di`가, 테스트에서는 가짜가 연결한다.
 

@@ -35,7 +35,7 @@ import 'package:monoon/features/map/widgets/map_backdrop.dart';
 import 'package:monoon/features/notifications/providers/notification_providers.dart';
 import 'package:monoon/features/posting/providers/posting_providers.dart';
 import 'package:monoon/features/posting/recorder/camera_video_recorder.dart';
-import 'package:monoon/features/posting/widgets/recorded_video_preview.dart';
+import 'package:monoon/features/posting/recorder/recorded_video_preview.dart';
 import 'package:monoon/features/social/providers/social_providers.dart';
 import 'package:monoon/features/viewing/playback/video_playback.dart';
 import 'package:monoon/features/viewing/providers/viewing_providers.dart';
