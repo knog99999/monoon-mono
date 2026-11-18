@@ -115,6 +115,13 @@ Future<String> h3CellOf(double latitude, double longitude) async {
   return cell.toRadixString(16);
 }
 
+/// 칸의 가운데 좌표. 칸을 구분하는 값이 H3 값이 아니면 [FormatException]을 던진다.
+Future<({double latitude, double longitude})> h3CenterOf(String cellId) async {
+  final h3 = _h3 ??= await const H3Factory().load();
+  final center = h3.cellToGeo(BigInt.parse(cellId, radix: 16));
+  return (latitude: center.lat, longitude: center.lon);
+}
+
 /// 기기의 주소 변환 기능으로 동 이름을 구한다.
 Future<String?> deviceAreaNameOf(double latitude, double longitude) async {
   final placemarks = await Geocoding(

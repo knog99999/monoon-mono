@@ -1,4 +1,5 @@
 import 'package:meta/meta.dart';
+import 'package:monoon/domain/entities/place_tag.dart';
 
 /// 영상의 가장 긴 길이. 규칙의 정본은 `docs/function-spec/posting.md`다.
 const Duration maxVideoLength = Duration(seconds: 5);
@@ -22,6 +23,7 @@ class VideoPost {
     required this.areaName,
     this.length = const Duration(seconds: 5),
     this.filePath,
+    this.place,
   });
 
   final String id;
@@ -51,6 +53,9 @@ class VideoPost {
 
   /// 기기에 저장된 영상 파일의 경로. 내가 이 기기에서 방금 찍어 올린 영상에만 있다.
   final String? filePath;
+
+  /// 올린 사람이 붙인 장소. 선택 사항이라 없을 수 있다.
+  final PlaceTag? place;
 }
 
 /// 영상을 줄 세우는 기준.

@@ -39,18 +39,23 @@ Future<MyPlace?> recordAndPost(
     final place = here.value;
     if (place == null) return null;
 
-    final caption = await navigator.push<String>(
+    final composed = await navigator.push<Composed>(
       MaterialPageRoute(
-        builder: (_) => ComposePage(video: video, cellName: place.cellName),
+        builder: (_) => ComposePage(
+          video: video,
+          cellId: place.cellId,
+          cellName: place.cellName,
+        ),
       ),
     );
-    if (caption == null) continue;
+    if (composed == null) continue;
 
     await post(
       place: place,
       filePath: video.path,
       length: video.length,
-      caption: caption,
+      caption: composed.caption,
+      tag: composed.place,
     );
     return place;
   }

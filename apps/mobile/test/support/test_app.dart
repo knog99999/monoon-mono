@@ -12,6 +12,7 @@ import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
 import 'package:monoon/designsystem/theme/app_theme.dart';
 import 'package:monoon/domain/entities/video_post.dart';
+import 'package:monoon/domain/repositories/place_repository.dart';
 import 'package:monoon/features/posting/recorder/video_recorder.dart';
 import 'package:monoon/features/viewing/playback/video_playback.dart';
 
@@ -64,6 +65,7 @@ Future<SampleLikeRepository> pumpScreen(
   SampleNeighborRepository? neighbors,
   SampleNotificationRepository? notifications,
   SampleNeighborhoodRepository? neighborhood,
+  PlaceRepository? places,
   VideoPlaybackFactory? playbackFactory,
   VideoRecorderFactory? recorderFactory,
 }) async {
@@ -89,6 +91,7 @@ Future<SampleLikeRepository> pumpScreen(
         neighbors: neighbors,
         notifications: notifications,
         neighborhood: neighborhood,
+        places: places,
       ),
       child: MaterialApp.router(
         theme: buildAppTheme(AccentPreset.pink),

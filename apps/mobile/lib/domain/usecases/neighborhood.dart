@@ -1,5 +1,6 @@
 import 'package:monoon/domain/entities/map_cell.dart';
 import 'package:monoon/domain/entities/my_place.dart';
+import 'package:monoon/domain/entities/place_tag.dart';
 import 'package:monoon/domain/entities/video_post.dart';
 import 'package:monoon/domain/repositories/neighborhood_repository.dart';
 
@@ -23,12 +24,14 @@ class PostVideo {
     required String filePath,
     required Duration length,
     required String caption,
+    PlaceTag? tag,
     DateTime? now,
   }) => _neighborhood.postVideo(
     place: place,
     filePath: filePath,
     length: length,
     caption: caption,
+    tag: tag,
     now: now,
   );
 }

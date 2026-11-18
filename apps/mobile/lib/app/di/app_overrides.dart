@@ -1,10 +1,13 @@
 import 'package:flutter_riverpod/misc.dart';
+import 'package:monoon/app/env.dart';
 import 'package:monoon/data/device/device_place_locator.dart';
+import 'package:monoon/data/public_data/public_data_place_repository.dart';
 import 'package:monoon/data/sample/sample_comment_repository.dart';
 import 'package:monoon/data/sample/sample_like_repository.dart';
 import 'package:monoon/data/sample/sample_neighbor_repository.dart';
 import 'package:monoon/data/sample/sample_neighborhood_repository.dart';
 import 'package:monoon/data/sample/sample_notification_repository.dart';
+import 'package:monoon/data/sample/sample_place_repository.dart';
 import 'package:monoon/data/sample/sample_reactions.dart';
 import 'package:monoon/data/sample/sample_seen_repository.dart';
 import 'package:monoon/domain/entities/my_place.dart';
@@ -15,6 +18,7 @@ import 'package:monoon/domain/repositories/neighbor_repository.dart';
 import 'package:monoon/domain/repositories/neighborhood_repository.dart';
 import 'package:monoon/domain/repositories/notification_repository.dart';
 import 'package:monoon/domain/repositories/place_locator.dart';
+import 'package:monoon/domain/repositories/place_repository.dart';
 import 'package:monoon/domain/repositories/seen_repository.dart';
 import 'package:monoon/domain/usecases/comments.dart';
 import 'package:monoon/domain/usecases/likes.dart';
@@ -22,6 +26,7 @@ import 'package:monoon/domain/usecases/neighborhood.dart';
 import 'package:monoon/domain/usecases/neighbors.dart';
 import 'package:monoon/domain/usecases/notifications.dart';
 import 'package:monoon/domain/usecases/open_cell.dart';
+import 'package:monoon/domain/usecases/places.dart';
 import 'package:monoon/domain/usecases/seen.dart';
 import 'package:monoon/features/location/providers/location_providers.dart';
 import 'package:monoon/features/map/providers/map_providers.dart';
@@ -63,9 +68,15 @@ List<Override> _sampleApp() {
       comments: comments,
       neighbors: SampleNeighborRepository(),
       notifications: notifications,
+      places: _placeRepository(),
     ),
   ];
 }
+
+/// 장소 태그의 가게를 찾는 저장소. 인증키가 있으면 공공데이터포털의 상가정보를 쓴다.
+PlaceRepository _placeRepository() => Env.publicDataServiceKey.isEmpty
+    ? const SamplePlaceRepository()
+    : PublicDataPlaceRepository(serviceKey: Env.publicDataServiceKey);
 
 /// 기기 장치. 테스트는 이 대신 가짜 장치를 연결한다.
 List<Override> deviceOverrides({
@@ -92,6 +103,7 @@ List<Override> useCaseOverrides({
   required CommentRepository comments,
   required NeighborRepository neighbors,
   required NotificationRepository notifications,
+  required PlaceRepository places,
 }) => [
   mapWatchNeighborhoodProvider.overrideWithValue(
     WatchNeighborhood(neighborhood),
@@ -104,6 +116,7 @@ List<Override> useCaseOverrides({
     OpenCell(neighborhood: neighborhood, likes: likes, seen: seen),
   ),
   postVideoProvider.overrideWithValue(PostVideo(neighborhood)),
+  findNearbyPlacesProvider.overrideWithValue(FindNearbyPlaces(places)),
   watchCommentsProvider.overrideWithValue(WatchComments(comments)),
   addCommentProvider.overrideWithValue(AddComment(comments)),
   deleteCommentProvider.overrideWithValue(DeleteComment(comments)),

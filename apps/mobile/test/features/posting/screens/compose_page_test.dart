@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:monoon/domain/entities/place_tag.dart';
 import 'package:monoon/features/posting/recorder/video_recorder.dart';
 import 'package:monoon/features/posting/screens/compose_page.dart';
 
@@ -13,7 +14,10 @@ const _video = RecordedVideo(
 /// 설명 쓰는 화면이 닫히면서 돌려준 값을 담는다.
 class _Result {
   bool closed = false;
-  String? caption;
+  Composed? composed;
+
+  String? get caption => composed?.caption;
+  PlaceTag? get place => composed?.place;
 }
 
 Future<_Result> _open(WidgetTester tester) async {
@@ -25,10 +29,13 @@ Future<_Result> _open(WidgetTester tester) async {
         body: Center(
           child: TextButton(
             onPressed: () async {
-              result.caption = await Navigator.of(context).push<String>(
+              result.composed = await Navigator.of(context).push<Composed>(
                 MaterialPageRoute(
-                  builder: (_) =>
-                      const ComposePage(video: _video, cellName: '성수역'),
+                  builder: (_) => const ComposePage(
+                    video: _video,
+                    cellId: 'cell',
+                    cellName: '성수역',
+                  ),
                 ),
               );
               result.closed = true;
@@ -98,6 +105,63 @@ void main() {
 
     expect(result.closed, isTrue);
     expect(result.caption, '');
+  });
+
+  group('장소 태그', () {
+    Future<void> openPicker(WidgetTester tester) async {
+      await tester.tap(find.text('장소 추가'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('장소 추가를 누르면 둘레의 가게가 나오고, 고르면 설명 아래에 붙어 함께 올라간다', (
+      tester,
+    ) async {
+      final result = await _open(tester);
+
+      await openPicker(tester);
+      expect(find.text('모퉁이 카페'), findsOneWidget);
+      await tester.tap(find.text('골목 빵집'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('장소 추가'), findsNothing);
+      expect(find.textContaining('골목 빵집'), findsOneWidget);
+
+      await tester.tap(find.text('올리기'));
+      await tester.pumpAndSettle();
+      expect(result.place?.name, '골목 빵집');
+      expect(result.place?.category, '빵/도넛');
+      expect(result.place?.cellId, 'cell');
+    });
+
+    testWidgets('붙인 장소는 빼고 올릴 수 있다', (tester) async {
+      final result = await _open(tester);
+      await openPicker(tester);
+      await tester.tap(find.text('골목 빵집'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('장소 빼기'));
+      await tester.pump();
+      expect(find.text('장소 추가'), findsOneWidget);
+
+      await tester.tap(find.text('올리기'));
+      await tester.pumpAndSettle();
+      expect(result.closed, isTrue);
+      expect(result.place, isNull);
+    });
+
+    testWidgets('장소를 고르지 않고 닫으면 붙여 둔 장소가 그대로 남는다', (tester) async {
+      await _open(tester);
+      await openPicker(tester);
+      await tester.tap(find.text('골목 빵집'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.textContaining('골목 빵집'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('닫기'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('골목 빵집'), findsOneWidget);
+    });
   });
 
   testWidgets('다시 찍기를 누르면 올리지 않고 닫힌다', (tester) async {

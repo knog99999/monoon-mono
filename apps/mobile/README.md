@@ -33,6 +33,7 @@
 - 이웃 탭: 이웃 목록과, 이웃이 최근 24시간에 올린 영상이 최신순으로 나온다. 누르면 그 사람의 영상만 이어 보는 화면이 열린다
 - 알림 탭: 좋아요, 댓글, 이웃 추가, 핫한 칸 알림이 최근 것부터 나온다. 누르면 그 영상(댓글이면 댓글 창까지)이나 칸이 열린다. 읽지 않은 알림이 있으면 하단 바의 알림 아이콘에 점이 찍힌다
 - 내가 영상을 올리면 잠시 뒤 예시 사용자가 좋아요와 댓글을 달고 알림이 온다
+- 장소 태그: 올리기 전에 "장소 추가"로 내 칸 둘레의 가게를 골라 붙인다. 목록에 없는 곳은 이름을 직접 쓴다. 붙인 장소는 영상 화면의 설명 아래에 보인다
 
 ### 아직 실제가 아닌 것
 
@@ -47,6 +48,7 @@
 | 댓글 | 몇몇 예시 영상에 예시 댓글이 있고, 내 댓글은 앱을 실행하는 동안에만 남는다 (`SampleCommentRepository`) | 서버에 저장 |
 | 이웃 | 예시 사용자 "수"가 처음부터 이웃이다. "수", "J", "민"은 나를 이웃으로 추가해 둔 것으로 친다. 앱을 실행하는 동안에만 기억 (`SampleNeighborRepository`) | 서버에 저장 |
 | 알림 | 예시 알림 몇 개로 시작하고, 내가 영상을 올리면 예시 사용자의 좋아요와 댓글을 흉내 낸다 (`SampleNotificationRepository`, `SampleReactions`). 앱 안의 목록만 있다 | 서버가 보내고, 앱을 닫아 둔 동안에는 푸시로 받는다 |
+| 장소 태그의 가게 | 공공데이터포털 인증키를 넘기면 상가정보에서 찾고, 없으면 예시 가게를 보여준다 (`PublicDataPlaceRepository`, `SamplePlaceRepository`). 장소를 눌러 그 칸으로 지도를 옮기는 기능은 아직 없다 | 키를 서버 함수 뒤로 옮긴다. 지도 이동은 네이버 지도를 붙일 때 |
 | 올린 영상 | 앱을 실행하는 동안에만 남는다 (`SampleNeighborhoodRepository`). 파일은 기기에만 있다 | 서버에 올린다 |
 | 나 | 닉네임이 "나"로 고정 | 로그인한 사용자 |
 
@@ -57,6 +59,16 @@
 ```bash
 flutter pub get
 flutter run
+```
+
+장소 태그에서 실제 가게를 찾으려면 공공데이터포털 인증키가 필요하다. 키가 없으면 예시 가게를 보여준다.
+
+1. [공공데이터포털](https://www.data.go.kr/data/15012005/openapi.do)에서 "소상공인시장진흥공단_상가(상권)정보"를 활용신청한다.
+2. `.env.example`을 `.env.dev`로 복사하고 `PUBLIC_DATA_SERVICE_KEY`에 "일반 인증키(Decoding)"를 넣는다. `.env.dev`는 커밋하지 않는다.
+3. 키를 넘겨 실행한다.
+
+```bash
+flutter run --dart-define-from-file=.env.dev
 ```
 
 ## 기기 기능
@@ -78,19 +90,20 @@ flutter test
 | 경로 | 내용 |
 | --- | --- |
 | `lib/main.dart` | 시작점 |
+| `lib/app/env.dart` | 실행할 때 넘기는 환경 값(`--dart-define-from-file`) |
 | `lib/app/` | 앱을 시작하고 조립한다. 최상위 위젯, 하단 탭과 셔터 |
-| `lib/app/router/` | 경로 표. 하단 탭(`/`)과 칸의 영상(`/cells/:cellId`) |
+| `lib/app/router/` | 경로 표. 하단 탭(`/`), 칸의 영상(`/cells/:cellId`), 한 사람의 영상(`/people/:authorId`) |
 | `lib/app/di/` | 기능이 선언한 장치와 유스케이스에 실제 구현을 연결한다. 서버를 붙이면 여기서 저장소를 바꿔 끼운다 |
 | `lib/features/` | 화면. 기능별로 나눈다 |
 | `lib/features/location/` | 내 칸 찾기, 위치를 알 수 없을 때의 안내 |
 | `lib/features/map/` | 지도 탭. 칸 배치, 칸 타일, 떠오르는 글 |
-| `lib/features/posting/` | 영상 찍기와 올리기. 찍고 설명 쓰고 올리는 흐름(`flows/`) |
+| `lib/features/posting/` | 영상 찍기와 올리기. 찍고 설명 쓰고 장소를 붙여 올리는 흐름(`flows/`), 장소 고르기 |
 | `lib/features/viewing/` | 영상 보기, 좋아요, 댓글, 이웃 추가 버튼, 한 사람의 영상 |
 | `lib/features/social/` | 이웃 탭 |
 | `lib/features/notifications/` | 알림 탭 |
 | `lib/features/me/` | 나 탭 |
 | `lib/domain/` | 제품 규칙. 칸, 영상, 내가 있는 곳 같은 개념, 저장소 계약, 유스케이스. Flutter를 모른다 |
-| `lib/data/` | 외부 연동. 기기의 위치(`device/`), 서버를 붙이기 전의 예시 저장소(`sample/`) |
+| `lib/data/` | 외부 연동. 기기의 위치(`device/`), 공공데이터포털의 가게 정보(`public_data/`), 서버를 붙이기 전의 예시 저장소(`sample/`) |
 | `lib/core/` | 제품과 무관한 기반 코드. 경로 이름(`navigation/`) |
 | `lib/designsystem/` | 테마, 강조 색, 아이콘 |
 | `assets/icons/` | 아이콘 파일. 출처와 더하는 방법은 그 폴더의 `README.md` |

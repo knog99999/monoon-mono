@@ -10,6 +10,7 @@ import 'package:monoon/data/sample/sample_seen_repository.dart';
 import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
 import 'package:monoon/domain/entities/hex_offset.dart';
+import 'package:monoon/domain/entities/place_tag.dart';
 import 'package:monoon/domain/entities/story.dart';
 import 'package:monoon/domain/entities/video_post.dart';
 import 'package:monoon/features/viewing/screens/video_viewer_page.dart';
@@ -1144,6 +1145,56 @@ void main() {
 
       expect(find.text('이웃 추가'), findsNothing);
       expect(find.text('이웃'), findsNothing);
+    });
+  });
+
+  group('장소 태그', () {
+    testWidgets('장소가 붙은 영상은 설명 아래에 장소 이름을 보여준다', (tester) async {
+      final tagged = VideoPost(
+        id: 'tagged',
+        authorId: 'user-파',
+        author: '파',
+        caption: '빵 나왔어요',
+        postedAt: testNow,
+        likes: 0,
+        cellId: testCellId,
+        areaName: '성수1가',
+        place: const PlaceTag(
+          id: 'semas-1',
+          name: '골목 빵집',
+          category: '빵/도넛',
+          cellId: testCellId,
+        ),
+      );
+      await pumpScreen(
+        tester,
+        VideoViewerPage(
+          cellId: testCellId,
+          cellName: '서울숲',
+          videoCount: 2,
+          stories: [
+            Story(videos: [tagged], entryIndex: 0),
+            _on,
+          ],
+          now: testNow,
+        ),
+      );
+
+      expect(find.text('골목 빵집'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('골목 빵집')).dy,
+        greaterThan(tester.getTopLeft(find.text('빵 나왔어요')).dy),
+      );
+
+      // 장소가 없는 영상에는 보이지 않는다.
+      await _swipe(tester, toNext: true);
+      expect(find.text('골목 빵집'), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Text && w.semanticsLabel?.startsWith('장소 ') == true,
+        ),
+        findsNothing,
+      );
     });
   });
 

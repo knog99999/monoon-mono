@@ -642,6 +642,34 @@ class _VideoInfo extends StatelessWidget {
               ),
             ),
           ],
+          if (video.place case final place?) ...[
+            const SizedBox(height: 8),
+            // 장소를 누르면 그 장소의 칸으로 지도를 옮기는 기능은 네이버 지도를 붙일 때 만든다.
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const MonoonIcon(
+                  MonoonIcons.pin,
+                  size: 14,
+                  color: Colors.white,
+                ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    place.name,
+                    semanticsLabel: '장소 ${place.name}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 8),
           Text(
             elsewhere ? '$age · ${video.areaName}에서 올림' : age,

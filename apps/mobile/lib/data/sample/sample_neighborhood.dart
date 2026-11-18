@@ -1,6 +1,7 @@
 import 'package:monoon/domain/entities/hex_offset.dart';
 import 'package:monoon/domain/entities/map_cell.dart';
 import 'package:monoon/domain/entities/my_place.dart';
+import 'package:monoon/domain/entities/place_tag.dart';
 import 'package:monoon/domain/entities/video_post.dart';
 
 /// 예시 동네에서 내가 있는 곳. 위치를 쓸 수 없는 곳(테스트)에서 쓴다.
@@ -38,6 +39,16 @@ Neighborhood sampleNeighborhoodAt(MyPlace place) {
               areaName: place.areaName,
               length: post.length,
               filePath: post.filePath,
+              // 내 칸에 붙인 장소는 내 칸의 실제 구분값을 따른다.
+              place: switch (post.place) {
+                final tag? when tag.cellId == center.id => PlaceTag(
+                  id: tag.id,
+                  name: tag.name,
+                  category: tag.category,
+                  cellId: place.cellId,
+                ),
+                final tag => tag,
+              },
             ),
         ],
       ),
@@ -157,6 +168,28 @@ typedef _Draft = ({String caption, int likes, String author, int minutesAgo});
 _Draft _v(String caption, int likes, String author, int minutesAgo) =>
     (caption: caption, likes: likes, author: author, minutesAgo: minutesAgo);
 
+/// 예시 영상에 붙은 장소. 영상 설명 → (장소 이름, 업종). 업종이 없으면 직접 쓴 장소다.
+const _samplePlaces = <String, (String, String?)>{
+  '김밥 진짜 맛있어요': ('골목 김밥', '김밥/만두/분식'),
+  '빵집 소금빵 나왔어요': ('골목 빵집', '빵/도넛'),
+  '7시 한강 러닝 같이 하실 분': ('반포 한강공원', null),
+};
+
+/// 예시 영상 [draft]에 붙은 장소. 장소는 영상이 올라온 칸에 있는 것으로 친다.
+PlaceTag? _placeOf(_Draft draft, String cellId) {
+  final sample = _samplePlaces[draft.caption];
+  if (sample == null) return null;
+  final (name, category) = sample;
+  return category == null
+      ? PlaceTag.custom(name: name, cellId: cellId)
+      : PlaceTag(
+          id: 'sample-place-${draft.caption.hashCode}',
+          name: name,
+          category: category,
+          cellId: cellId,
+        );
+}
+
 VideoPost _post(_Draft draft, String cellId, String areaName) => VideoPost(
   id: 'sample-video-${_nextId++}',
   authorId: 'sample-user-${draft.author}',
@@ -166,6 +199,7 @@ VideoPost _post(_Draft draft, String cellId, String areaName) => VideoPost(
   likes: draft.likes,
   cellId: cellId,
   areaName: areaName,
+  place: _placeOf(draft, cellId),
 );
 
 MapCell _cell(
