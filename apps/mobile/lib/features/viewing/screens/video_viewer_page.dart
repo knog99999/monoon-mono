@@ -12,6 +12,7 @@ import 'package:monoon/domain/entities/video_post.dart';
 import 'package:monoon/features/viewing/playback/video_playback.dart';
 import 'package:monoon/features/viewing/providers/viewing_providers.dart';
 import 'package:monoon/features/viewing/viewmodels/viewing_state.dart';
+import 'package:monoon/features/viewing/widgets/comments_sheet.dart';
 import 'package:monoon/features/viewing/widgets/video_placeholder.dart';
 
 /// 영상을 세로 전체 화면으로 본다. 지도에서 칸을 누르면 바로 열린다.
@@ -232,6 +233,15 @@ class _StoryPageState extends ConsumerState<_StoryPage>
   /// 넘어갔는지 알아내는 데 쓴다.
   int _request = 0;
 
+  /// 댓글 창이 열려 있는지. 열려 있는 동안에는 영상과 시계가 멈춰 있다.
+  bool _commentsOpen = false;
+
+  /// 지금 영상의 길이를 알아 시계를 돌릴 수 있는지. 영상을 준비하는 동안에는 거짓이다.
+  bool _clockReady = false;
+
+  /// 창이 떠 있는 동안 영상 준비가 끝나, 창을 닫으면 처음부터 재생해야 하는지.
+  bool _startOnRelease = false;
+
   List<VideoPost> get _videos => widget.story.videos;
   VideoPost get _video => _videos[_index];
   bool get _hasMany => _videos.length > 1;
@@ -279,14 +289,13 @@ class _StoryPageState extends ConsumerState<_StoryPage>
     // 같은 영상을 다시 재생할 때는 준비된 재생 장치를 그대로 쓴다.
     final player = _player;
     if (player != null && _playerReady && _playerVideoId == video.id) {
-      unawaited(player.playFromStart());
-      _startClock(_playerLength);
+      _startClock(_playerLength, startPlayer: true);
       return;
     }
 
     _releasePlayer();
-    // 영상이 준비될 때까지 진행 막대를 비워 둔다.
-    _playback.reset();
+    // 영상이 준비될 때까지 진행 막대를 비워 두고, 시계도 돌리지 않는다.
+    _resetClock();
     unawaited(_prepare(video, filePath, request));
   }
 
@@ -320,24 +329,64 @@ class _StoryPageState extends ConsumerState<_StoryPage>
       _playerReady = true;
       _playerLength = playerLength;
     });
-    unawaited(player.playFromStart());
-    _startClock(_playerLength);
+    _startClock(_playerLength, startPlayer: true);
   }
 
-  /// 재생 위치를 재는 시계를 처음부터 돌린다.
-  void _startClock(Duration length) {
+  /// 재생 위치를 재는 시계를 처음부터 돌린다. [startPlayer]면 재생 장치도 처음부터 재생한다.
+  void _startClock(Duration length, {bool startPlayer = false}) {
     // 재생이 시작된 영상은 본 것으로 친다. 넘기다가 일부만 보인 영상은 재생되지 않으므로 치지 않는다.
     ref.read(markSeenProvider)(_video);
-    _playback
-      ..duration = length
-      ..forward(from: 0);
+    _playback.duration = length;
+    _clockReady = true;
+    // 댓글 창을 연 사이에 영상 준비가 끝났으면, 창을 닫을 때까지 처음 장면에서 기다린다.
+    // 재생 장치는 아예 시작하지 않는다. 시작한 뒤에 멈추면, 처음 장면으로 옮기기를
+    // 기다리던 재생이 멈춘 뒤에 시작될 수 있다.
+    if (_commentsOpen) {
+      _playback.value = 0;
+      _startOnRelease = startPlayer;
+      return;
+    }
+    if (startPlayer) unawaited(_player?.playFromStart());
+    _playback.forward(from: 0);
+  }
+
+  /// 시계를 비우고, 다음 영상의 길이를 알 때까지 돌리지 않는다.
+  void _resetClock() {
+    _clockReady = false;
+    _startOnRelease = false;
+    _playback.reset();
+  }
+
+  /// 댓글 창을 연다. 여는 동안 영상과 시계를 멈추고, 닫으면 멈춘 곳부터 이어서 재생한다.
+  ///
+  /// 멈추지 않으면 그 사람의 다음 영상으로 넘어가서, 보던 댓글과 영상이 어긋난다.
+  Future<void> _openComments() async {
+    final video = _video;
+    _commentsOpen = true;
+    _playback.stop();
+    unawaited(_player?.pause());
+
+    await showCommentsSheet(context, video: video);
+
+    _commentsOpen = false;
+    if (!mounted || !widget.active) return;
+    // 아직 준비 중인 영상은 준비가 끝날 때 시작하므로 여기서는 그대로 둔다.
+    if (!_clockReady) return;
+    if (_startOnRelease) {
+      _startOnRelease = false;
+      unawaited(_player?.playFromStart());
+      _playback.forward(from: 0);
+    } else if (_playback.value < 1) {
+      _playback.forward();
+      unawaited(_player?.resume());
+    }
   }
 
   /// 재생을 멈춘다. 다른 사람으로 넘어가 이 화면을 보고 있지 않을 때 부른다.
   void _stop() {
     _request++;
     _releasePlayer();
-    _playback.reset();
+    _resetClock();
   }
 
   /// 쓰던 재생 장치를 끈다. 준비하는 도중이어도 끈다.
@@ -433,7 +482,14 @@ class _StoryPageState extends ConsumerState<_StoryPage>
               Positioned(
                 right: 8,
                 bottom: 20,
-                child: _LikeButton(video: video),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _LikeButton(video: video),
+                    const SizedBox(height: 6),
+                    _CommentButton(video: video, onTap: _openComments),
+                  ],
+                ),
               ),
             ],
           ),
@@ -585,6 +641,46 @@ class _LikeButton extends ConsumerWidget {
               Text(
                 '${likes.likesOf(video)}',
                 style: TextStyle(color: color, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 댓글 버튼. 아래에 그 영상의 댓글 수를 보여준다.
+class _CommentButton extends ConsumerWidget {
+  const _CommentButton({required this.video, required this.onTap});
+
+  final VideoPost video;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final count = ref.watch(commentsProvider(video.id)).value?.length ?? 0;
+
+    return Semantics(
+      container: true,
+      button: true,
+      label: '댓글',
+      value: '$count개',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const MonoonIcon(MonoonIcons.chat, size: 30, color: Colors.white),
+              const SizedBox(height: 2),
+              Text(
+                '$count',
+                style: const TextStyle(color: Colors.white, fontSize: 12),
               ),
             ],
           ),

@@ -1,14 +1,17 @@
 import 'package:flutter_riverpod/misc.dart';
 import 'package:monoon/data/device/device_place_locator.dart';
+import 'package:monoon/data/sample/sample_comment_repository.dart';
 import 'package:monoon/data/sample/sample_like_repository.dart';
 import 'package:monoon/data/sample/sample_neighborhood_repository.dart';
 import 'package:monoon/data/sample/sample_seen_repository.dart';
 import 'package:monoon/domain/entities/my_place.dart';
 import 'package:monoon/domain/failures/locate_failure.dart';
+import 'package:monoon/domain/repositories/comment_repository.dart';
 import 'package:monoon/domain/repositories/like_repository.dart';
-import 'package:monoon/domain/repositories/place_locator.dart';
 import 'package:monoon/domain/repositories/neighborhood_repository.dart';
+import 'package:monoon/domain/repositories/place_locator.dart';
 import 'package:monoon/domain/repositories/seen_repository.dart';
+import 'package:monoon/domain/usecases/comments.dart';
 import 'package:monoon/domain/usecases/likes.dart';
 import 'package:monoon/domain/usecases/neighborhood.dart';
 import 'package:monoon/domain/usecases/open_cell.dart';
@@ -34,6 +37,7 @@ final List<Override> appOverrides = [
     neighborhood: _sampleNeighborhood,
     likes: SampleLikeRepository(),
     seen: SampleSeenRepository(),
+    comments: SampleCommentRepository(),
   ),
 ];
 
@@ -61,6 +65,7 @@ List<Override> useCaseOverrides({
   required NeighborhoodRepository neighborhood,
   required LikeRepository likes,
   required SeenRepository seen,
+  required CommentRepository comments,
 }) => [
   mapWatchNeighborhoodProvider.overrideWithValue(
     WatchNeighborhood(neighborhood),
@@ -73,6 +78,10 @@ List<Override> useCaseOverrides({
     OpenCell(neighborhood: neighborhood, likes: likes, seen: seen),
   ),
   postVideoProvider.overrideWithValue(PostVideo(neighborhood)),
+  watchCommentsProvider.overrideWithValue(WatchComments(comments)),
+  addCommentProvider.overrideWithValue(AddComment(comments)),
+  deleteCommentProvider.overrideWithValue(DeleteComment(comments)),
+  toggleCommentLikeProvider.overrideWithValue(ToggleCommentLike(comments)),
 ];
 
 /// 내가 있는 곳을 알아낼 때마다 예시 저장소에 알려 주는 위치 장치.

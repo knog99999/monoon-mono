@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:monoon/data/sample/sample_comment_repository.dart';
+import 'package:monoon/data/sample/sample_neighborhood.dart';
 import 'package:monoon/data/sample/sample_seen_repository.dart';
 import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
+import 'package:monoon/domain/entities/hex_offset.dart';
 import 'package:monoon/domain/entities/story.dart';
 import 'package:monoon/features/viewing/screens/video_viewer_page.dart';
 
@@ -640,6 +643,308 @@ void main() {
       expect(playbacks.created.single.played, 1);
       await tester.pump(const Duration(milliseconds: 1200));
       expect(playbacks.created.single.played, 2);
+    });
+  });
+
+  group('댓글', () {
+    /// 댓글 창을 연다.
+    Future<void> openComments(WidgetTester tester) async {
+      await tester.tap(find.bySemanticsLabel('댓글'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    /// 댓글 창을 닫는다.
+    Future<void> closeComments(WidgetTester tester) async {
+      await tester.tapAt(const Offset(195, 60));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    testWidgets('댓글 버튼 아래에 그 영상의 댓글 수를 보여준다', (tester) async {
+      final handle = tester.ensureSemantics();
+      final comments = SampleCommentRepository(seed: false);
+      await comments.add(videoId: _suHot.id, text: '가');
+      await comments.add(videoId: _suHot.id, text: '나');
+      await pumpScreen(tester, _viewer(), comments: comments);
+
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('댓글')),
+        isSemantics(label: '댓글', value: '2개', isButton: true),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('누르면 아래에서 댓글 창이 열리고, 댓글이 없으면 첫 댓글을 권한다', (tester) async {
+      await pumpScreen(tester, _viewer());
+
+      await openComments(tester);
+
+      expect(find.text('아직 댓글이 없어요'), findsOneWidget);
+      expect(find.text('댓글 달기'), findsOneWidget);
+      // 영상은 그대로 위쪽에 보인다.
+      expect(find.text('서울숲 칸'), findsOneWidget);
+    });
+
+    testWidgets('댓글을 쓰고 보내면 맨 아래에 붙고 댓글 수가 는다', (tester) async {
+      final comments = SampleCommentRepository(seed: false);
+      await comments.add(
+        videoId: _suHot.id,
+        text: '먼저 단 댓글',
+        now: testNow.subtract(const Duration(minutes: 5)),
+      );
+      await pumpScreen(tester, _viewer(), comments: comments);
+      await openComments(tester);
+
+      await tester.enterText(find.byType(TextField), '  저도 봤어요  ');
+      await tester.pump();
+      await tester.tap(find.byTooltip('보내기'));
+      await tester.pump();
+      await tester.pump();
+
+      final texts = (await comments.watch(_suHot.id).first).map((c) => c.text);
+      expect(texts, ['먼저 단 댓글', '저도 봤어요']);
+      expect(find.text('저도 봤어요'), findsOneWidget);
+      expect(find.text('댓글 2'), findsOneWidget);
+      // 보낸 뒤에는 입력창이 비워진다.
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        isEmpty,
+      );
+    });
+
+    testWidgets('키보드가 올라오면 입력창이 키보드 위로 올라간다', (tester) async {
+      await pumpScreen(tester, _viewer());
+      await openComments(tester);
+
+      // 키보드가 화면 아래 300만큼을 덮는다.
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final input = tester.getRect(find.byType(TextField));
+      expect(input.bottom, lessThanOrEqualTo(_screen.height - 300));
+      expect(input.top, greaterThan(0));
+    });
+
+    testWidgets('공백만 쓰면 보낼 수 없다', (tester) async {
+      await pumpScreen(tester, _viewer());
+      await openComments(tester);
+
+      await tester.enterText(find.byType(TextField), '   ');
+      await tester.pump();
+
+      final send = tester.widget<IconButton>(
+        find.ancestor(
+          of: find.byTooltip('보내기'),
+          matching: find.byType(IconButton),
+        ),
+      );
+      expect(send.onPressed, isNull);
+    });
+
+    testWidgets('다른 사람의 영상에 단 댓글은 그 영상에만 보인다', (tester) async {
+      final comments = SampleCommentRepository(seed: false);
+      await comments.add(videoId: _suLate.id, text: '사슴 어디요?');
+      await pumpScreen(tester, _viewer(), comments: comments);
+
+      await openComments(tester);
+      expect(find.text('사슴 어디요?'), findsNothing);
+      await closeComments(tester);
+
+      await _tapSide(tester, right: true);
+      await openComments(tester);
+      expect(find.text('사슴 어디요?'), findsOneWidget);
+    });
+
+    testWidgets('댓글 좋아요를 누르면 숫자가 늘고 강조 색이 된다', (tester) async {
+      final comments = SampleCommentRepository(seed: false);
+      await comments.add(videoId: _suHot.id, text: '예뻐요');
+      await pumpScreen(tester, _viewer(), comments: comments);
+      await openComments(tester);
+
+      await tester.tap(find.bySemanticsLabel('댓글 좋아요'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.bySemanticsLabel('댓글 좋아요 취소'), findsOneWidget);
+      final hearts = tester.widgetList<MonoonIcon>(
+        findIcon(MonoonIcons.heartFill),
+      );
+      expect(
+        hearts.where((icon) => icon.size == 18).single.color,
+        AccentPreset.pink.color,
+      );
+    });
+
+    testWidgets('다른 사람의 댓글에는 지우기가 없다', (tester) async {
+      final cat = sampleNeighborhood.cells[HexOffset.center]!.posts.firstWhere(
+        (post) => post.caption == '편의점 앞 고양이 또 왔어요',
+      );
+      await pumpScreen(
+        tester,
+        VideoViewerPage(
+          cellId: cat.cellId,
+          cellName: '성수역',
+          videoCount: 1,
+          stories: [
+            Story(videos: [cat], entryIndex: 0),
+          ],
+          now: testNow,
+        ),
+        comments: SampleCommentRepository(now: testNow),
+      );
+      await openComments(tester);
+
+      expect(find.text('저도 아까 봤어요 치즈냥이죠?'), findsOneWidget);
+      expect(find.text('지우기'), findsNothing);
+    });
+
+    testWidgets('내 댓글은 한 번 물은 뒤 지울 수 있다', (tester) async {
+      final comments = SampleCommentRepository(now: testNow);
+      final cat = await comments.add(videoId: _suHot.id, text: '내 댓글');
+      await pumpScreen(tester, _viewer(), comments: comments);
+      await openComments(tester);
+
+      expect(find.text('지우기'), findsOneWidget);
+
+      await tester.tap(find.text('지우기'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('댓글을 지울까요?'), findsOneWidget);
+
+      // 두기를 누르면 그대로 남는다.
+      await tester.tap(find.text('두기'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('내 댓글'), findsOneWidget);
+
+      await tester.tap(find.text('지우기'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.widgetWithText(TextButton, '지우기'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('내 댓글'), findsNothing);
+      expect(await comments.watch(_suHot.id).first, isNot(contains(cat)));
+    });
+
+    testWidgets('댓글 창을 연 동안에는 재생 시계가 멈추고 다음 영상으로 넘어가지 않는다', (tester) async {
+      await pumpScreen(tester, _viewer());
+      await tester.pump(const Duration(seconds: 2));
+      final before = _position(tester);
+
+      await openComments(tester);
+      await tester.pump(const Duration(seconds: 10));
+      await closeComments(tester);
+
+      // 10초가 지났지만 아직 처음 보던 영상이다.
+      expect(_position(tester), before);
+      expect(find.text('벚꽃 거의 다 폈어요'), findsOneWidget);
+
+      // 닫으면 멈춘 곳부터 이어서 재생해, 남은 3초 뒤에 다음 영상으로 넘어간다.
+      await tester.pump(const Duration(milliseconds: 3200));
+      expect(find.text('사슴 봤어요'), findsOneWidget);
+    });
+
+    testWidgets('댓글 창을 연 동안에는 영상도 멈추고, 닫으면 이어서 재생한다', (tester) async {
+      final playbacks = FakePlaybacks();
+      final withFile = testVideo('파일 영상', author: '파', filePath: '/fake/a.mp4');
+      await pumpScreen(
+        tester,
+        VideoViewerPage(
+          cellId: testCellId,
+          cellName: '서울숲',
+          videoCount: 1,
+          stories: [
+            Story(videos: [withFile], entryIndex: 0),
+          ],
+          now: testNow,
+        ),
+        playbackFactory: playbacks.call,
+      );
+      await tester.pump();
+      final player = playbacks.created.single;
+      expect(player.paused, isFalse);
+
+      await openComments(tester);
+      expect(player.paused, isTrue);
+
+      await closeComments(tester);
+      expect(player.paused, isFalse);
+    });
+
+    testWidgets('영상을 준비하는 동안 댓글 창을 열면, 준비가 끝나도 닫을 때까지 재생하지 않는다', (
+      tester,
+    ) async {
+      final playbacks = FakePlaybacks()..gate = Completer<void>();
+      final withFile = testVideo('파일 영상', author: '파', filePath: '/fake/a.mp4');
+      await pumpScreen(
+        tester,
+        VideoViewerPage(
+          cellId: testCellId,
+          cellName: '서울숲',
+          videoCount: 1,
+          stories: [
+            Story(videos: [withFile], entryIndex: 0),
+          ],
+          now: testNow,
+        ),
+        playbackFactory: playbacks.call,
+      );
+      final player = playbacks.created.single;
+
+      await openComments(tester);
+      playbacks.gate!.complete();
+      await tester.pump();
+      await tester.pump();
+
+      // 준비는 끝났지만 창이 떠 있으니 재생을 시작하지 않는다.
+      expect(player.prepared, isTrue);
+      expect(player.played, 0);
+
+      // 닫으면 처음부터 재생한다.
+      await closeComments(tester);
+      await tester.pump();
+      expect(player.played, 1);
+      expect(player.paused, isFalse);
+    });
+
+    testWidgets('다음 영상을 준비하는 동안 댓글 창을 열었다 닫아도, 이전 영상의 길이로 시계를 돌리지 않는다', (
+      tester,
+    ) async {
+      final playbacks = FakePlaybacks();
+      final first = testVideo('색 배경 영상', author: '파');
+      final second = testVideo('파일 영상', author: '파', filePath: '/fake/b.mp4');
+      await pumpScreen(
+        tester,
+        VideoViewerPage(
+          cellId: testCellId,
+          cellName: '서울숲',
+          videoCount: 3,
+          stories: [
+            Story(videos: [first, second], entryIndex: 0),
+            Story(videos: [testVideo('다음 사람 영상', author: '다')], entryIndex: 0),
+          ],
+          now: testNow,
+        ),
+        playbackFactory: playbacks.call,
+      );
+
+      // 첫 영상이 끝나면 파일이 있는 두 번째 영상을 준비하기 시작한다.
+      playbacks.gate = Completer<void>();
+      await _watchToEnd(tester);
+      expect(find.text('파일 영상'), findsOneWidget);
+
+      await openComments(tester);
+      await closeComments(tester);
+
+      // 아직 준비 중이니, 이전 영상의 길이(5초)가 지나도 넘어가지 않는다.
+      await tester.pump(const Duration(seconds: 6));
+      expect(find.text('파일 영상'), findsOneWidget);
+      expect(find.text('다음 사람 영상'), findsNothing);
     });
   });
 

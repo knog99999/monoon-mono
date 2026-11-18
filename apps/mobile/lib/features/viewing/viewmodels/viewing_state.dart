@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:monoon/domain/entities/comment.dart';
 import 'package:monoon/domain/entities/my_likes.dart';
 import 'package:monoon/domain/usecases/open_cell.dart';
 import 'package:monoon/features/viewing/providers/viewing_providers.dart';
@@ -12,4 +13,10 @@ final viewingLikesProvider = StreamProvider<MyLikes>(
 final openedCellProvider = FutureProvider.autoDispose
     .family<OpenedCell?, String>(
       (ref, cellId) => ref.watch(openCellProvider)(cellId, now: DateTime.now()),
+    );
+
+/// 영상의 댓글. 먼저 단 것이 앞에 온다. 아무도 보지 않으면 버린다.
+final commentsProvider = StreamProvider.autoDispose
+    .family<List<Comment>, String>(
+      (ref, videoId) => ref.watch(watchCommentsProvider)(videoId),
     );

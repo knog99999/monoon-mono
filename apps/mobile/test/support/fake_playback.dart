@@ -29,6 +29,12 @@ class FakePlayback implements VideoPlayback {
   /// 처음부터 재생한 횟수.
   int played = 0;
 
+  /// 지금 멈춰 있는지. 멈춘 곳부터 이어서 재생하면 다시 거짓이 된다.
+  bool paused = false;
+
+  /// 멈춘 횟수.
+  int pauses = 0;
+
   @override
   Future<Duration> prepare() async {
     await gate?.future;
@@ -41,8 +47,24 @@ class FakePlayback implements VideoPlayback {
   Widget buildView(BuildContext context) =>
       ColoredBox(key: Key('fake-playback-$filePath'), color: Colors.teal);
 
+  /// 실제 재생 장치처럼 처음 장면으로 옮기기를 기다린 뒤에 재생한다.
+  /// 그래서 이 호출 바로 뒤에 [pause]를 불러도, 재생이 그보다 늦게 시작된다.
   @override
-  Future<void> playFromStart() async => played++;
+  Future<void> playFromStart() async {
+    played++;
+    await Future<void>.value();
+    if (disposed) return;
+    paused = false;
+  }
+
+  @override
+  Future<void> pause() async {
+    pauses++;
+    paused = true;
+  }
+
+  @override
+  Future<void> resume() async => paused = false;
 
   @override
   Future<void> dispose() async => disposed = true;

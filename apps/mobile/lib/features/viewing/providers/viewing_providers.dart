@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:monoon/domain/usecases/comments.dart';
 import 'package:monoon/domain/usecases/likes.dart';
 import 'package:monoon/domain/usecases/open_cell.dart';
 import 'package:monoon/domain/usecases/seen.dart';
@@ -28,5 +29,25 @@ final markSeenProvider = Provider<MarkSeen>(
 
 /// 칸을 열 때 보여줄 사람들과 그 순서를 정한다.
 final openCellProvider = Provider<OpenCell>(
+  (ref) => throw UnimplementedError('app/di에서 연결해야 한다'),
+);
+
+/// 영상의 댓글을 지켜본다.
+final watchCommentsProvider = Provider<WatchComments>(
+  (ref) => throw UnimplementedError('app/di에서 연결해야 한다'),
+);
+
+/// 영상에 내 댓글을 단다.
+final addCommentProvider = Provider<AddComment>(
+  (ref) => throw UnimplementedError('app/di에서 연결해야 한다'),
+);
+
+/// 내 댓글을 지운다.
+final deleteCommentProvider = Provider<DeleteComment>(
+  (ref) => throw UnimplementedError('app/di에서 연결해야 한다'),
+);
+
+/// 댓글의 좋아요를 누르거나 취소한다.
+final toggleCommentLikeProvider = Provider<ToggleCommentLike>(
   (ref) => throw UnimplementedError('app/di에서 연결해야 한다'),
 );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/app/router/app_router.dart';
+import 'package:monoon/data/sample/sample_comment_repository.dart';
 import 'package:monoon/data/sample/sample_like_repository.dart';
 import 'package:monoon/data/sample/sample_seen_repository.dart';
 import 'package:monoon/designsystem/icons/monoon_icon.dart';
@@ -56,6 +57,7 @@ Future<SampleLikeRepository> pumpScreen(
   bool reduceMotion = false,
   SampleLikeRepository? likes,
   SampleSeenRepository? seen,
+  SampleCommentRepository? comments,
   VideoPlaybackFactory? playbackFactory,
   VideoRecorderFactory? recorderFactory,
 }) async {
@@ -77,6 +79,7 @@ Future<SampleLikeRepository> pumpScreen(
         recorderFactory: recorderFactory,
         likes: likeRepository,
         seen: seen,
+        comments: comments,
       ),
       child: MaterialApp.router(
         theme: buildAppTheme(AccentPreset.pink),
