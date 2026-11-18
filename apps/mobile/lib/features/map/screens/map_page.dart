@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:monoon/designsystem/icons/monoon_icon.dart';
+import 'package:monoon/designsystem/widgets/glass_surface.dart';
 import 'package:monoon/domain/entities/hex_offset.dart';
 import 'package:monoon/domain/entities/map_cell.dart';
 import 'package:monoon/domain/entities/story.dart';
@@ -52,7 +53,13 @@ class MapPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final layout = HexLayout(constraints.biggest, topInset: mapTopBarInset);
+        // 하단 바가 떠 있으면 지도는 바 아래까지 이어진다.
+        // 바가 가리는 높이는 화면의 아래쪽 여백으로 전달받는다.
+        final layout = HexLayout(
+          constraints.biggest,
+          topInset: mapTopBarInset,
+          bottomInset: MediaQuery.paddingOf(context).bottom,
+        );
         final visible = layout.visibleOffsets();
 
         return Stack(
@@ -108,37 +115,35 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Row(
-        children: [
-          MonoonIcon(MonoonIcons.pin, size: 18, color: scheme.onSurface),
-          const SizedBox(width: 6),
-          Text(
-            areaName,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: scheme.onSurface,
+    return GlassSurface(
+      borderRadius: BorderRadius.circular(22),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          children: [
+            MonoonIcon(MonoonIcons.pin, size: 18, color: scheme.onSurface),
+            const SizedBox(width: 6),
+            Text(
+              areaName,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: scheme.onSurface,
+              ),
             ),
-          ),
-          const Spacer(),
-          MonoonIcon(
-            MonoonIcons.time,
-            size: 14,
-            color: scheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: 4),
-          Text(
-            '최근 24시간',
-            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
-          ),
-        ],
+            const Spacer(),
+            MonoonIcon(
+              MonoonIcons.time,
+              size: 14,
+              color: scheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              '최근 24시간',
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ),
       ),
     );
   }

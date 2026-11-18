@@ -27,3 +27,5 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icons/
+  shaders:
+    - shaders/liquid_lens.frag

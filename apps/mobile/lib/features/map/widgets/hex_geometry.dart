@@ -20,14 +20,19 @@ extension HexOffsetGeometry on HexOffset {
 ///
 /// 세로로 긴 화면에서는 가로 제한이 걸리고, 남는 위아래 공간은 바깥 칸의 일부가 채운다.
 ///
-/// [topInset]은 화면 위쪽에서 온전한 칸을 놓지 않을 높이다. 위쪽 바에 칸이 가려지지 않게 할 때 쓴다.
+/// [topInset]과 [bottomInset]은 화면 위쪽과 아래쪽에서 온전한 칸을 놓지 않을 높이다.
+/// 떠 있는 바에 칸이 가려지지 않게 할 때 쓴다. 칸은 그 사이 영역을 기준으로 배치하고,
+/// 바 뒤에는 바깥 칸의 일부가 이어진다.
 class HexLayout {
-  HexLayout(this.size, {this.topInset = 0})
+  HexLayout(this.size, {this.topInset = 0, this.bottomInset = 0})
     : radius = math.min(
         size.width / (2 * _sqrt3),
-        (size.height - topInset) / 5,
+        (size.height - topInset - bottomInset) / 5,
       ),
-      center = Offset(size.width / 2, topInset + (size.height - topInset) / 2);
+      center = Offset(
+        size.width / 2,
+        topInset + (size.height - topInset - bottomInset) / 2,
+      );
 
   /// 서버에서 받아 오는 범위. 내 칸에서 두 칸 거리까지다.
   static const dataDistance = 2;
@@ -40,6 +45,7 @@ class HexLayout {
 
   final Size size;
   final double topInset;
+  final double bottomInset;
 
   /// 육각형의 중심에서 꼭짓점까지의 거리.
   final double radius;
@@ -79,7 +85,7 @@ class HexLayout {
           label.left >= 0 &&
           label.right <= size.width &&
           label.top >= topInset &&
-          label.bottom <= size.height;
+          label.bottom <= size.height - bottomInset;
       if (inside) return alignment;
     }
     return null;

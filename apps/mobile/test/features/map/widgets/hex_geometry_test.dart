@@ -123,6 +123,89 @@ void main() {
     });
   });
 
+  group('아래쪽에 떠 있는 바가 있을 때', () {
+    const screen = Size(390, 794);
+    const barInset = 94.0;
+
+    test('바에 가려지지 않는 영역만 있을 때와 칸의 크기와 자리가 같다', () {
+      final behindBar = HexLayout(
+        screen,
+        topInset: mapTopBarInset,
+        bottomInset: barInset,
+      );
+      final withoutBar = HexLayout(
+        Size(screen.width, screen.height - barInset),
+        topInset: mapTopBarInset,
+      );
+
+      expect(behindBar.radius, withoutBar.radius);
+      for (final offset in HexOffset.disk(2)) {
+        expect(
+          behindBar.centerOf(offset),
+          withoutBar.centerOf(offset),
+          reason: '$offset',
+        );
+      }
+    });
+
+    test('내 칸은 위쪽 바와 아래쪽 바 사이의 가운데에 온다', () {
+      final layout = HexLayout(
+        screen,
+        topInset: mapTopBarInset,
+        bottomInset: barInset,
+      );
+
+      expect(
+        layout.center.dy,
+        closeTo((mapTopBarInset + screen.height - barInset) / 2, 0.001),
+      );
+    });
+
+    test('칸 이름은 바 뒤에 놓지 않는다', () {
+      final layout = HexLayout(
+        screen,
+        topInset: mapTopBarInset,
+        bottomInset: barInset,
+      );
+
+      for (final offset in HexOffset.disk(2)) {
+        final alignment = layout.labelAlignmentOf(offset);
+        if (alignment == null) continue;
+        final label = alignment.inscribe(
+          const Size(116, 36),
+          layout.boundsOf(offset),
+        );
+        expect(
+          label.bottom,
+          lessThanOrEqualTo(screen.height - barInset),
+          reason: '$offset',
+        );
+      }
+    });
+
+    test('바 뒤로도 칸이 이어져서 더 많은 칸이 화면에 걸친다', () {
+      final behindBar = HexLayout(
+        screen,
+        topInset: mapTopBarInset,
+        bottomInset: barInset,
+      );
+      final withoutBar = HexLayout(
+        Size(screen.width, screen.height - barInset),
+        topInset: mapTopBarInset,
+      );
+
+      expect(
+        behindBar.visibleOffsets().toSet(),
+        containsAll(withoutBar.visibleOffsets()),
+      );
+      // 바 뒤의 점도 칸 안에 있다.
+      expect(
+        behindBar.offsetAt(Offset(screen.width / 2, screen.height - 20)),
+        isNotNull,
+      );
+    });
+  });
+
   group('누른 곳 판정', () {
     test('칸의 중심은 그 칸으로 판정된다', () {
       for (final offset in HexOffset.disk(2)) {
