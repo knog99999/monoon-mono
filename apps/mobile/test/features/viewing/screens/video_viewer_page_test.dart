@@ -449,6 +449,25 @@ void main() {
       expect(findIcon(MonoonIcons.playFill), findsNothing);
     });
 
+    testWidgets('기기에 파일이 없는 다른 사람의 영상은 주소로 재생한다', (tester) async {
+      final playbacks = FakePlaybacks();
+      const url = 'asset:assets/sample_videos/a.mp4';
+      final others = testVideo('다른 사람 영상', author: '다', videoUrl: url);
+      await pumpScreen(
+        tester,
+        viewer([
+          Story(videos: [others], entryIndex: 0),
+        ]),
+        playbackFactory: playbacks.call,
+      );
+      await tester.pump();
+
+      expect(playbacks.created.single.filePath, url);
+      expect(playbacks.created.single.played, 1);
+      expect(view(url), findsOneWidget);
+      expect(findIcon(MonoonIcons.playFill), findsNothing);
+    });
+
     testWidgets('파일이 없는 영상은 재생 장치를 만들지 않고 색 배경만 보여준다', (tester) async {
       final playbacks = FakePlaybacks();
       await pumpScreen(tester, _viewer(), playbackFactory: playbacks.call);

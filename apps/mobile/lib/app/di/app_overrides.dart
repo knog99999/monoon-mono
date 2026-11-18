@@ -89,7 +89,7 @@ List<Override> deviceOverrides({
   recordedVideoPreviewProvider.overrideWithValue(
     (context, video) => RecordedVideoPreview(video: video),
   ),
-  videoPlaybackFactoryProvider.overrideWithValue(FileVideoPlayback.new),
+  videoPlaybackFactoryProvider.overrideWithValue(VideoPlayerPlayback.new),
 ];
 
 /// 저장소로 기능들의 유스케이스를 만든다. 앱과 테스트가 함께 쓴다.

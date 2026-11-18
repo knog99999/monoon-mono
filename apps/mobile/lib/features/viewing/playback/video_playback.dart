@@ -34,13 +34,33 @@ abstract class VideoPlayback {
   Future<void> dispose();
 }
 
-/// 파일 경로를 받아 그 영상을 재생할 장치를 만든다.
-typedef VideoPlaybackFactory = VideoPlayback Function(String filePath);
+/// 영상이 있는 곳([VideoPost.source](../../../domain/entities/video_post.dart))을 받아
+/// 그 영상을 재생할 장치를 만든다.
+typedef VideoPlaybackFactory = VideoPlayback Function(String source);
 
-/// 기기에 저장된 영상 파일을 재생한다.
-class FileVideoPlayback implements VideoPlayback {
-  FileVideoPlayback(String filePath)
-    : _player = VideoPlayerController.file(File(filePath));
+/// `video_player`로 영상을 재생한다.
+///
+/// [source]의 앞부분을 보고 여는 방법을 정한다.
+/// - `http:`, `https:`: 네트워크에서 받는다.
+/// - `asset:`: 앱에 넣은 파일이다. 예: `asset:assets/sample_videos/a.mp4`
+/// - 그 밖: 기기에 저장된 파일의 경로다.
+class VideoPlayerPlayback implements VideoPlayback {
+  VideoPlayerPlayback(String source) : _player = controllerFor(source);
+
+  /// [source]를 여는 재생 장치. 테스트에서 어떤 방법으로 여는지 볼 때 쓴다.
+  @visibleForTesting
+  static VideoPlayerController controllerFor(String source) {
+    final uri = Uri.tryParse(source);
+    return switch (uri?.scheme) {
+      'http' || 'https' => VideoPlayerController.networkUrl(uri!),
+      'asset' => VideoPlayerController.asset(_assetKey(uri!)),
+      _ => VideoPlayerController.file(File(source)),
+    };
+  }
+
+  /// `asset:assets/a.mp4`와 `asset:///assets/a.mp4`를 모두 `assets/a.mp4`로 읽는다.
+  static String _assetKey(Uri uri) =>
+      uri.path.startsWith('/') ? uri.path.substring(1) : uri.path;
 
   final VideoPlayerController _player;
   bool _disposed = false;

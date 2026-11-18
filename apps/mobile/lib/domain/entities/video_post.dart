@@ -23,6 +23,7 @@ class VideoPost {
     required this.areaName,
     this.length = const Duration(seconds: 5),
     this.filePath,
+    this.videoUrl,
     this.place,
   });
 
@@ -53,6 +54,17 @@ class VideoPost {
 
   /// 기기에 저장된 영상 파일의 경로. 내가 이 기기에서 방금 찍어 올린 영상에만 있다.
   final String? filePath;
+
+  /// 영상을 받을 주소. 다른 사람이 올린 영상에 있다.
+  ///
+  /// 서버의 영상은 `http`/`https` 주소다. 예시 영상은 앱에 넣은 파일을
+  /// `asset:assets/sample_videos/<파일>` 꼴로 가리킨다.
+  final String? videoUrl;
+
+  /// 재생할 영상이 있는 곳. 기기의 파일이 있으면 그것을, 없으면 [videoUrl]을 쓴다.
+  ///
+  /// 둘 다 없으면 null이고, 영상 화면은 색 배경만 보여준다.
+  String? get source => filePath ?? videoUrl;
 
   /// 올린 사람이 붙인 장소. 선택 사항이라 없을 수 있다.
   final PlaceTag? place;

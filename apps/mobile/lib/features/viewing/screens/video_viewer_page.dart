@@ -315,10 +315,10 @@ class _StoryPageState extends ConsumerState<_StoryPage>
   void _play() {
     final video = _video;
     final request = ++_request;
-    final filePath = video.filePath;
+    final source = video.source;
 
-    // 파일이 없는 영상은 색 배경만 보여주고 영상 길이만큼 시간을 보낸다.
-    if (filePath == null) {
+    // 파일도 주소도 없는 영상은 색 배경만 보여주고 영상 길이만큼 시간을 보낸다.
+    if (source == null) {
       _releasePlayer();
       _startClock(video.length);
       return;
@@ -334,12 +334,12 @@ class _StoryPageState extends ConsumerState<_StoryPage>
     _releasePlayer();
     // 영상이 준비될 때까지 진행 막대를 비워 두고, 시계도 돌리지 않는다.
     _resetClock();
-    unawaited(_prepare(video, filePath, request));
+    unawaited(_prepare(video, source, request));
   }
 
   /// 재생 장치를 준비하고, 준비되면 영상과 시계를 함께 시작한다.
-  Future<void> _prepare(VideoPost video, String filePath, int request) async {
-    final player = ref.read(videoPlaybackFactoryProvider)(filePath);
+  Future<void> _prepare(VideoPost video, String source, int request) async {
+    final player = ref.read(videoPlaybackFactoryProvider)(source);
     _player = player;
     _playerVideoId = video.id;
 
@@ -479,11 +479,11 @@ class _StoryPageState extends ConsumerState<_StoryPage>
     return Stack(
       fit: StackFit.expand,
       children: [
-        // 영상을 불러오는 동안, 그리고 파일이 없는 영상에서 보이는 배경.
+        // 영상을 불러오는 동안, 그리고 파일도 주소도 없는 영상에서 보이는 배경.
         VideoPlaceholder(
           key: ValueKey(video.id),
           video: video,
-          showIcon: video.filePath == null,
+          showIcon: video.source == null,
         ),
         if (player != null)
           KeyedSubtree(

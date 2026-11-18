@@ -178,7 +178,7 @@ loadCellStoriesProvider.overrideWith(
 
 | 계약 | 하는 일 | 지금 구현 | 서버를 붙이면 |
 | --- | --- | --- | --- |
-| `NeighborhoodRepository` | 내가 있는 곳을 가운데 둔 동네를 지켜본다. 칸 하나의 영상과 한 사람의 최근 영상을 찾는다. 내 영상을 올린다 | 예시 동네에 내가 올린 영상을 더한다 | Supabase에서 칸별 영상을 받는다 |
+| `NeighborhoodRepository` | 내가 있는 곳을 가운데 둔 동네를 지켜본다. 칸 하나의 영상과 한 사람의 최근 영상을 찾는다. 내 영상을 올린다 | 예시 동네에 내가 올린 영상을 더한다. 예시 게시물은 앱에 넣은 예시 영상(`assets/sample_videos/`)을 가리킨다 | Supabase에서 칸별 영상을 받는다 |
 | `LikeRepository` | 내가 누른 좋아요를 지켜보고, 누르거나 취소한다 | 앱을 실행하는 동안만 기억한다 | 서버에 저장한다 |
 | `CommentRepository` | 영상의 댓글을 지켜보고, 달고, 지우고, 댓글 좋아요를 누른다 | 몇몇 예시 영상에 예시 댓글을 달아 두고, 앱을 실행하는 동안만 기억한다 | 서버에 저장한다 |
 | `NotificationRepository` | 받은 알림을 지켜보고, 모두 읽은 것으로 친다 | 이웃 추가 알림과 핫한 칸 알림을 몇 개 두고, 내가 영상을 올리면 잠시 뒤 예시 사용자의 좋아요와 댓글 알림을 더한다(`SampleReactions`). 앱을 실행하는 동안만 기억한다 | 서버에 저장하고, 앱 밖 알림(푸시)을 보낸다 |
@@ -203,6 +203,8 @@ loadCellStoriesProvider.overrideWith(
 
 위젯을 돌려주는 장치는 `domain`에 둘 수 없다. `domain`은 Flutter를 모르기 때문이다.
 그래서 지금의 `VideoRecorder`와 `VideoPlayback`은 각각 `features/posting`, `features/viewing` 안에 남고, 테스트에서 바꿔 끼울 수 있게 provider로 받는다.
+
+영상이 어디 있는지는 `VideoPost`가 문자열로만 알려 준다. 내가 이 기기에서 찍은 영상은 파일 경로(`filePath`), 다른 사람의 영상은 주소(`videoUrl`)다. 주소는 `http`/`https`이고, 예시 영상은 `asset:assets/sample_videos/<파일>` 꼴로 앱에 넣은 파일을 가리킨다. 어떤 방법으로 열지는 재생 장치(`VideoPlayerPlayback`)가 주소의 앞부분을 보고 정한다.
 
 ## 실패
 
