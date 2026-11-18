@@ -41,6 +41,8 @@ Widget _app({FakePlaybacks? playbacks}) => ProviderScope(
 /// 앱을 띄우고 내 위치를 확인할 때까지 기다린다.
 Future<void> _pumpApp(WidgetTester tester, {FakePlaybacks? playbacks}) async {
   await tester.pumpWidget(_app(playbacks: playbacks));
+  // 위치를 확인하고, 그다음 차례에 저장소에서 동네를 받아 온다.
+  await tester.pump();
   await tester.pump();
 }
 

@@ -1,9 +1,26 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:monoon/domain/usecases/likes.dart';
+import 'package:monoon/domain/usecases/seen.dart';
 import 'package:monoon/features/viewing/playback/video_playback.dart';
 
-// 영상 보기에 필요한 장치. 실제 장치는 `app/di`가, 테스트에서는 가짜가 연결한다.
+// 영상 보기에 필요한 장치와 유스케이스. 실제 구현은 `app/di`가, 테스트에서는 가짜가 연결한다.
 
 /// 영상 화면이 영상을 재생할 장치를 만든다.
 final videoPlaybackFactoryProvider = Provider<VideoPlaybackFactory>(
+  (ref) => throw UnimplementedError('app/di에서 연결해야 한다'),
+);
+
+/// 좋아요 버튼에 보여줄 내 좋아요를 지켜본다.
+final viewingWatchLikesProvider = Provider<WatchMyLikes>(
+  (ref) => throw UnimplementedError('app/di에서 연결해야 한다'),
+);
+
+/// 영상의 좋아요를 누르거나 취소한다.
+final toggleLikeProvider = Provider<ToggleLike>(
+  (ref) => throw UnimplementedError('app/di에서 연결해야 한다'),
+);
+
+/// 재생이 시작된 영상을 본 것으로 기록한다.
+final markSeenProvider = Provider<MarkSeen>(
   (ref) => throw UnimplementedError('app/di에서 연결해야 한다'),
 );

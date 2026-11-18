@@ -1,9 +1,9 @@
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/domain/entities/map_cell.dart';
+import 'package:monoon/domain/entities/my_likes.dart';
 import 'package:monoon/features/map/widgets/cell_style.dart';
 import 'package:monoon/features/map/widgets/rising_posts.dart';
-import 'package:monoon/features/viewing/viewmodels/like_controller.dart';
 
 import '../../../support/test_app.dart';
 
@@ -52,8 +52,7 @@ void main() {
     });
 
     test('내가 누른 좋아요를 반영할 수 있다', () {
-      final likes = LikeController()..toggle(hot);
-      addTearDown(likes.dispose);
+      final likes = const MyLikes().toggled(hot.id);
 
       expect(cell.heat(likesOf: likes.likesOf), 32);
       expect(cell.heat(), 31);

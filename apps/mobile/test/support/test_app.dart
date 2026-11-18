@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:monoon/data/sample/sample_like_repository.dart';
+import 'package:monoon/data/sample/sample_seen_repository.dart';
 import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
 import 'package:monoon/designsystem/theme/app_theme.dart';
 import 'package:monoon/domain/entities/video_post.dart';
 import 'package:monoon/features/posting/recorder/video_recorder.dart';
 import 'package:monoon/features/viewing/playback/video_playback.dart';
-import 'package:monoon/features/viewing/viewmodels/like_controller.dart';
-import 'package:monoon/features/viewing/viewmodels/seen_videos.dart';
 
 import 'fake_overrides.dart';
 
@@ -45,16 +45,16 @@ VideoPost testVideo(
   filePath: filePath,
 );
 
-/// 화면 하나를 앱과 같은 테마와 좋아요 상태 아래에 띄운다.
+/// 화면 하나를 앱과 같은 테마와 저장소 아래에 띄운다. 돌려주는 값은 좋아요 저장소다.
 ///
 /// 폰 크기의 세로 화면으로 맞춘다.
-Future<LikeController> pumpScreen(
+Future<SampleLikeRepository> pumpScreen(
   WidgetTester tester,
   Widget home, {
   Size size = const Size(390, 700),
   bool reduceMotion = false,
-  LikeController? likes,
-  SeenVideos? seen,
+  SampleLikeRepository? likes,
+  SampleSeenRepository? seen,
   VideoPlaybackFactory? playbackFactory,
   VideoRecorderFactory? recorderFactory,
 }) async {
@@ -62,8 +62,7 @@ Future<LikeController> pumpScreen(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
-  final controller = likes ?? LikeController();
-  addTearDown(controller.dispose);
+  final likeRepository = likes ?? SampleLikeRepository();
 
   await tester.pumpWidget(
     ProviderScope(
@@ -71,26 +70,24 @@ Future<LikeController> pumpScreen(
       overrides: fakeOverrides(
         playbackFactory: playbackFactory,
         recorderFactory: recorderFactory,
+        likes: likeRepository,
+        seen: seen,
       ),
-      child: SeenScope(
-        seen: seen ?? SeenVideos(),
-        child: LikeScope(
-          controller: controller,
-          child: MaterialApp(
-            theme: buildAppTheme(AccentPreset.pink),
-            builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(disableAnimations: reduceMotion),
-              child: child!,
-            ),
-            home: home,
-          ),
+      child: MaterialApp(
+        theme: buildAppTheme(AccentPreset.pink),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(disableAnimations: reduceMotion),
+          child: child!,
         ),
+        home: home,
       ),
     ),
   );
-  return controller;
+  // 좋아요처럼 지켜보는 값은 지켜보기 시작한 다음 차례에 도착한다.
+  await tester.pump();
+  return likeRepository;
 }
 
 /// 화면 전환이 끝날 만큼 시간을 보낸다.

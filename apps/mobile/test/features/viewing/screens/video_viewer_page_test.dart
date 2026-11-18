@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:monoon/data/sample/sample_seen_repository.dart';
 import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
 import 'package:monoon/domain/entities/story.dart';
 import 'package:monoon/features/viewing/screens/video_viewer_page.dart';
-import 'package:monoon/features/viewing/viewmodels/seen_videos.dart';
 
 import '../../../support/fake_playback.dart';
 import '../../../support/test_app.dart';
@@ -348,46 +348,46 @@ void main() {
 
   group('본 영상 기록', () {
     testWidgets('재생이 시작된 영상을 본 것으로 기록한다', (tester) async {
-      final seen = SeenVideos();
+      final seen = SampleSeenRepository();
       await pumpScreen(tester, _viewer(), seen: seen);
 
-      expect(seen.contains(_suHot), isTrue);
+      expect(seen.hasSeen(_suHot.id), isTrue);
       // 아직 재생하지 않은 영상은 기록하지 않는다.
-      expect(seen.contains(_suLate), isFalse);
-      expect(seen.contains(_suElsewhere), isFalse);
-      expect(seen.contains(_onVideo), isFalse);
+      expect(seen.hasSeen(_suLate.id), isFalse);
+      expect(seen.hasSeen(_suElsewhere.id), isFalse);
+      expect(seen.hasSeen(_onVideo.id), isFalse);
     });
 
     testWidgets('눌러서 넘긴 영상도 기록한다', (tester) async {
-      final seen = SeenVideos();
+      final seen = SampleSeenRepository();
       await pumpScreen(tester, _viewer(), seen: seen);
 
       await _tapSide(tester, right: true);
 
-      expect(seen.contains(_suLate), isTrue);
+      expect(seen.hasSeen(_suLate.id), isTrue);
     });
 
     testWidgets('이어 재생으로 넘어간 영상도 기록한다', (tester) async {
-      final seen = SeenVideos();
+      final seen = SampleSeenRepository();
       await pumpScreen(tester, _viewer(), seen: seen);
 
       await _watchToEnd(tester);
 
-      expect(seen.contains(_suLate), isTrue);
+      expect(seen.hasSeen(_suLate.id), isTrue);
     });
 
     testWidgets('다른 사람으로 넘기면 그 사람의 영상을 기록한다', (tester) async {
-      final seen = SeenVideos();
+      final seen = SampleSeenRepository();
       await pumpScreen(tester, _viewer(), seen: seen);
 
       await _swipe(tester, toNext: true);
 
-      expect(seen.contains(_onVideo), isTrue);
-      expect(seen.contains(_taeVideo), isFalse);
+      expect(seen.hasSeen(_onVideo.id), isTrue);
+      expect(seen.hasSeen(_taeVideo.id), isFalse);
     });
 
     testWidgets('넘기다가 일부만 보인 영상은 기록하지 않는다', (tester) async {
-      final seen = SeenVideos();
+      final seen = SampleSeenRepository();
       await pumpScreen(tester, _viewer(), seen: seen);
 
       // 다음 사람의 화면을 조금만 끌어올렸다가 놓아서 제자리로 돌아온다.
@@ -401,7 +401,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 800));
 
       expect(find.text('수님'), findsOneWidget);
-      expect(seen.contains(_onVideo), isFalse);
+      expect(seen.hasSeen(_onVideo.id), isFalse);
     });
   });
 
@@ -453,7 +453,7 @@ void main() {
 
     testWidgets('준비되는 동안에는 색 배경만 보이고, 재생도 본 영상 기록도 시작하지 않는다', (tester) async {
       final playbacks = FakePlaybacks()..gate = Completer<void>();
-      final seen = SeenVideos();
+      final seen = SampleSeenRepository();
       await pumpScreen(
         tester,
         viewer([pair]),
@@ -465,7 +465,7 @@ void main() {
       await tester.pump(const Duration(seconds: 12));
       expect(view('/mine/1.mp4'), findsNothing);
       expect(playbacks.created.single.played, 0);
-      expect(seen.contains(mine1), isFalse);
+      expect(seen.hasSeen(mine1.id), isFalse);
       expect(find.text('첫 영상'), findsOneWidget);
 
       // 준비가 끝나면 그때부터 재생한다.
@@ -474,7 +474,7 @@ void main() {
       await tester.pump();
       expect(view('/mine/1.mp4'), findsOneWidget);
       expect(playbacks.created.single.played, 1);
-      expect(seen.contains(mine1), isTrue);
+      expect(seen.hasSeen(mine1.id), isTrue);
     });
 
     testWidgets('영상이 하나뿐이면 실제 길이만큼 지난 뒤 같은 재생 장치로 처음부터 다시 재생한다', (
@@ -608,7 +608,7 @@ void main() {
       tester,
     ) async {
       final playbacks = FakePlaybacks()..fails = true;
-      final seen = SeenVideos();
+      final seen = SampleSeenRepository();
       await pumpScreen(
         tester,
         viewer([pair]),
@@ -620,7 +620,7 @@ void main() {
 
       expect(view('/mine/1.mp4'), findsNothing);
       expect(playbacks.created.single.disposed, isTrue);
-      expect(seen.contains(mine1), isTrue);
+      expect(seen.hasSeen(mine1.id), isTrue);
       expect(find.text('첫 영상'), findsOneWidget);
 
       await _watchToEnd(tester);
@@ -655,7 +655,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel('좋아요'));
       await tester.pump();
 
-      expect(likes.isLiked(_suHot), isTrue);
+      expect(likes.current.isLiked(_suHot), isTrue);
       expect(find.text('36'), findsOneWidget);
       expect(
         tester.widget<MonoonIcon>(findIcon(MonoonIcons.heartFill)).color,
@@ -665,7 +665,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel('좋아요 취소'));
       await tester.pump();
 
-      expect(likes.isLiked(_suHot), isFalse);
+      expect(likes.current.isLiked(_suHot), isFalse);
       expect(find.text('35'), findsOneWidget);
       expect(iconColor(), Colors.white);
     });
@@ -677,8 +677,8 @@ void main() {
       await tester.tap(find.bySemanticsLabel('좋아요'));
       await tester.pump();
 
-      expect(likes.isLiked(_suLate), isTrue);
-      expect(likes.isLiked(_suHot), isFalse);
+      expect(likes.current.isLiked(_suLate), isTrue);
+      expect(likes.current.isLiked(_suHot), isFalse);
       expect(find.text('12'), findsOneWidget);
     });
 
@@ -720,7 +720,7 @@ void main() {
 
       tester.semantics.tap(find.semantics.byLabel('좋아요'));
       await tester.pump();
-      expect(likes.isLiked(_suHot), isTrue);
+      expect(likes.current.isLiked(_suHot), isTrue);
 
       handle.dispose();
     });

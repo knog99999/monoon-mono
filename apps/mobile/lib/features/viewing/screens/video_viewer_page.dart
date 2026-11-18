@@ -6,12 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:monoon/core/utils/format_age.dart';
 import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
+import 'package:monoon/domain/entities/my_likes.dart';
 import 'package:monoon/domain/entities/story.dart';
 import 'package:monoon/domain/entities/video_post.dart';
 import 'package:monoon/features/viewing/playback/video_playback.dart';
 import 'package:monoon/features/viewing/providers/viewing_providers.dart';
-import 'package:monoon/features/viewing/viewmodels/like_controller.dart';
-import 'package:monoon/features/viewing/viewmodels/seen_videos.dart';
+import 'package:monoon/features/viewing/viewmodels/viewing_state.dart';
 import 'package:monoon/features/viewing/widgets/video_placeholder.dart';
 
 /// 영상을 세로 전체 화면으로 본다. 지도에서 칸을 누르면 바로 열린다.
@@ -327,7 +327,7 @@ class _StoryPageState extends ConsumerState<_StoryPage>
   /// 재생 위치를 재는 시계를 처음부터 돌린다.
   void _startClock(Duration length) {
     // 재생이 시작된 영상은 본 것으로 친다. 넘기다가 일부만 보인 영상은 재생되지 않으므로 치지 않는다.
-    SeenScope.of(context).add(_video);
+    ref.read(markSeenProvider)(_video);
     _playback
       ..duration = length
       ..forward(from: 0);
@@ -547,14 +547,15 @@ class _VideoInfo extends StatelessWidget {
 }
 
 /// 좋아요 버튼. 누른 좋아요는 강조 색으로 표시한다.
-class _LikeButton extends StatelessWidget {
+class _LikeButton extends ConsumerWidget {
   const _LikeButton({required this.video});
 
   final VideoPost video;
 
   @override
-  Widget build(BuildContext context) {
-    final likes = LikeScope.of(context);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final likes = ref.watch(viewingLikesProvider).value ?? const MyLikes();
+    void toggle() => ref.read(toggleLikeProvider)(video);
     final liked = likes.isLiked(video);
     final color = liked ? MonoonColors.of(context).accent : Colors.white;
 
@@ -565,11 +566,11 @@ class _LikeButton extends StatelessWidget {
       button: true,
       label: liked ? '좋아요 취소' : '좋아요',
       value: '${likes.likesOf(video)}개',
-      onTap: () => likes.toggle(video),
+      onTap: toggle,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => likes.toggle(video),
+        onTap: toggle,
         child: Padding(
           padding: const EdgeInsets.all(8),
           child: Column(

@@ -47,19 +47,10 @@ const _domainDartLibraries = {
 
 /// 옮기는 동안 남아 있는 위반. 줄어들기만 해야 하고, 다 옮기면 비어 있어야 한다.
 ///
-/// 지도가 영상 화면과 좋아요, 본 영상 기록을 직접 부른다.
-/// 주입과 화면 이동을 바꾸는 단계에서 없앤다.
+/// 지도가 칸을 누르면 영상 화면을 직접 연다. 화면 이동을 바꾸는 단계에서 없앤다.
 const _knownViolations = <String>{
   'lib/features/map/screens/map_page.dart'
       ' → package:monoon/features/viewing/screens/video_viewer_page.dart',
-  'lib/features/map/screens/map_page.dart'
-      ' → package:monoon/features/viewing/viewmodels/like_controller.dart',
-  'lib/features/map/screens/map_page.dart'
-      ' → package:monoon/features/viewing/viewmodels/seen_videos.dart',
-  'lib/features/map/widgets/cell_tile.dart'
-      ' → package:monoon/features/viewing/viewmodels/like_controller.dart',
-  'lib/features/map/widgets/rising_posts.dart'
-      ' → package:monoon/features/viewing/viewmodels/like_controller.dart',
 };
 
 /// `lib/` 아래 파일이 속한 레이어. 레이어 폴더 밖에 있으면 null이다.
