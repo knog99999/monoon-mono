@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:monoon/core/navigation/routes.dart';
 import 'package:monoon/features/viewing/screens/cell_screen.dart';
+import 'package:monoon/features/viewing/screens/person_screen.dart';
 
 /// 앱의 경로 표. [home]은 하단 탭을 만든다.
 ///
@@ -20,6 +21,13 @@ GoRouter buildAppRouter({required WidgetBuilder home}) => GoRouter(
           path: Routes.cellChild,
           builder: (context, state) =>
               CellScreen(cellId: state.pathParameters['cellId']!),
+        ),
+        GoRoute(
+          path: Routes.personChild,
+          builder: (context, state) => PersonScreen(
+            authorId: state.pathParameters['authorId']!,
+            videoId: state.uri.queryParameters['video'],
+          ),
         ),
       ],
     ),

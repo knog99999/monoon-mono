@@ -21,9 +21,11 @@ CC BY 4.0은 출처를 밝히고 고친 내용을 알리면 상업적으로도 �
 
 | 파일 | 세트의 이름 |
 | --- | --- |
+| `add.svg` | Add (선 2px인 것) |
 | `bell.svg` | Bell |
 | `camera_switch.svg` | Refresh_2 |
 | `chat.svg` | Chat |
+| `check.svg` | Done |
 | `chevron_left.svg` | Expand_left |
 | `close.svg` | Close_round |
 | `flag.svg` | Flag |

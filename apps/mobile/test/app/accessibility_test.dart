@@ -61,7 +61,7 @@ void main() {
 
     tester.semantics.tap(find.semantics.byLabel('이웃'));
     await _settle(tester);
-    expect(find.textContaining('이웃의 영상이 모일 자리'), findsOneWidget);
+    expect(find.text('아직 이웃이 없어요'), findsOneWidget);
 
     handle.dispose();
   });

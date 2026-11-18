@@ -8,6 +8,7 @@ import 'package:monoon/domain/entities/my_place.dart';
 import 'package:monoon/features/map/screens/map_tab.dart';
 import 'package:monoon/features/me/screens/me_page.dart';
 import 'package:monoon/features/posting/flows/record_and_post.dart';
+import 'package:monoon/features/social/screens/neighbors_tab.dart';
 
 /// 하단 탭과 가운데 셔터를 가진 앱의 뼈대.
 ///
@@ -71,13 +72,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               ),
             ),
             // 지도 말고는 내용이 하단 바에 가려지지 않게 바 위에서 끝낸다.
-            const SafeArea(
-              top: false,
-              child: PlaceholderPage(
-                title: '이웃',
-                description: '내가 추가한 이웃의 영상이 모일 자리예요.',
-              ),
-            ),
+            const SafeArea(top: false, child: NeighborsTab()),
             const SafeArea(
               top: false,
               child: PlaceholderPage(

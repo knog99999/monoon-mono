@@ -14,4 +14,18 @@ abstract final class Routes {
 
   /// 칸의 구분값으로 들어갈 칸의 영상 경로.
   static String cell(String cellId) => '/cells/${Uri.encodeComponent(cellId)}';
+
+  /// 한 사람의 최근 24시간 영상. `:authorId`에 사람의 구분값이 들어간다.
+  static const personPattern = '/$personChild';
+
+  /// 하단 탭 아래에 붙는 한 사람의 영상 경로.
+  static const personChild = 'people/:authorId';
+
+  /// [authorId]의 영상 경로. [videoId]가 있으면 그 영상부터 보여준다.
+  static String person(String authorId, {String? videoId}) {
+    final path = '/people/${Uri.encodeComponent(authorId)}';
+    return videoId == null
+        ? path
+        : '$path?video=${Uri.encodeQueryComponent(videoId)}';
+  }
 }

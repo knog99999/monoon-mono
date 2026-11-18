@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/app/app.dart';
 import 'package:monoon/app/shell/monoon_tab_bar.dart';
-import 'package:monoon/app/shell/placeholder_page.dart';
 import 'package:monoon/core/navigation/routes.dart';
 import 'package:monoon/data/sample/sample_neighborhood.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
@@ -13,6 +12,7 @@ import 'package:monoon/designsystem/widgets/glass_surface.dart';
 import 'package:monoon/domain/entities/my_place.dart';
 import 'package:monoon/domain/failures/locate_failure.dart';
 import 'package:monoon/features/map/screens/map_page.dart';
+import 'package:monoon/features/social/screens/neighbors_tab.dart';
 import 'package:monoon/features/viewing/screens/cell_screen.dart';
 
 import '../support/fake_locator.dart';
@@ -119,7 +119,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('이웃'));
     await _settle(tester);
 
-    expect(find.textContaining('이웃의 영상이 모일 자리'), findsOneWidget);
+    expect(find.text('아직 이웃이 없어요'), findsOneWidget);
     expect(find.text('성수역 · 내 칸'), findsNothing);
   });
 
@@ -130,7 +130,7 @@ void main() {
     // 지도의 움직임이 계속 돌면 여기서 끝나지 않고 시간 초과가 난다.
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('이웃의 영상이 모일 자리'), findsOneWidget);
+    expect(find.text('아직 이웃이 없어요'), findsOneWidget);
   });
 
   testWidgets('셔터를 누르면 찍기 화면이 열리고 닫을 수 있다', (tester) async {
@@ -277,9 +277,7 @@ void main() {
       await _settle(tester);
 
       final bar = tester.getRect(find.byType(GlassSurface).last);
-      final page = tester.getRect(
-        find.widgetWithText(PlaceholderPage, '내가 추가한 이웃의 영상이 모일 자리예요.'),
-      );
+      final page = tester.getRect(find.byType(NeighborsTab));
 
       expect(page.bottom, lessThanOrEqualTo(bar.top));
     });

@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/data/sample/sample_comment_repository.dart';
+import 'package:monoon/data/sample/sample_neighbor_repository.dart';
 import 'package:monoon/data/sample/sample_neighborhood.dart';
+import 'package:monoon/data/sample/sample_neighborhood_repository.dart';
 import 'package:monoon/data/sample/sample_seen_repository.dart';
 import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
 import 'package:monoon/domain/entities/hex_offset.dart';
 import 'package:monoon/domain/entities/story.dart';
+import 'package:monoon/domain/entities/video_post.dart';
 import 'package:monoon/features/viewing/screens/video_viewer_page.dart';
 
 import '../../../support/fake_playback.dart';
@@ -945,6 +948,152 @@ void main() {
       await tester.pump(const Duration(seconds: 6));
       expect(find.text('파일 영상'), findsOneWidget);
       expect(find.text('다음 사람 영상'), findsNothing);
+    });
+  });
+
+  group('이웃', () {
+    Future<void> tapNeighbor(WidgetTester tester, String label) async {
+      await tester.tap(find.bySemanticsLabel(RegExp(label)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    testWidgets('처음 이웃으로 추가할 때는 내 위치가 보인다는 점을 안내하고 묻는다', (tester) async {
+      final neighbors = SampleNeighborRepository(seed: false);
+      await pumpScreen(tester, _viewer(), neighbors: neighbors);
+
+      await tapNeighbor(tester, '^수님 이웃 추가');
+      expect(find.text('수님을 이웃으로 추가할까요?'), findsOneWidget);
+      expect(find.textContaining('칸의 위치가 수님에게 보여요'), findsOneWidget);
+
+      // 취소하면 추가하지 않는다.
+      await tester.tap(find.text('취소'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(await neighbors.watch().first, isEmpty);
+
+      await tapNeighbor(tester, '^수님 이웃 추가');
+      await tester.tap(find.text('추가'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect((await neighbors.watch().first).single.name, '수');
+      expect(find.text('이웃'), findsOneWidget);
+    });
+
+    testWidgets('묻는 창이 떠 있는 동안에는 영상이 멈추고 다음 영상으로 넘어가지 않는다', (tester) async {
+      final neighbors = SampleNeighborRepository(seed: false);
+      await pumpScreen(tester, _viewer(), neighbors: neighbors);
+      await tester.pump(const Duration(seconds: 2));
+      final before = _position(tester);
+
+      await tapNeighbor(tester, '^수님 이웃 추가');
+      await tester.pump(const Duration(seconds: 10));
+      expect(_position(tester), before);
+
+      await tester.tap(find.text('취소'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('벚꽃 거의 다 폈어요'), findsOneWidget);
+
+      // 닫으면 멈춘 곳부터 이어서 재생한다.
+      await tester.pump(const Duration(milliseconds: 3200));
+      expect(find.text('사슴 봤어요'), findsOneWidget);
+    });
+
+    testWidgets('안내는 한 번만 보여주고, 다음부터는 바로 추가한다', (tester) async {
+      final neighbors = SampleNeighborRepository(seed: false);
+      await pumpScreen(tester, _viewer(), neighbors: neighbors);
+
+      await tapNeighbor(tester, '^수님 이웃 추가');
+      await tester.tap(find.text('추가'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await _swipe(tester, toNext: true);
+      await tapNeighbor(tester, '^온님 이웃 추가');
+
+      expect(find.text('온님을 이웃으로 추가할까요?'), findsNothing);
+      expect((await neighbors.watch().first).map((n) => n.name), ['수', '온']);
+    });
+
+    testWidgets('나를 이웃으로 추가해 둔 사람을 추가하면 서로이웃으로 보인다', (tester) async {
+      final neighbors = SampleNeighborRepository(seed: false);
+      // 'J'는 나를 이웃으로 추가해 둔 예시 사용자다.
+      final j = VideoPost(
+        id: 'j-video',
+        authorId: 'sample-user-J',
+        author: 'J',
+        caption: '달려요',
+        postedAt: testNow,
+        likes: 0,
+        cellId: testCellId,
+        areaName: '성수1가',
+      );
+      await pumpScreen(
+        tester,
+        VideoViewerPage(
+          cellId: testCellId,
+          cellName: '서울숲',
+          videoCount: 1,
+          stories: [
+            Story(videos: [j], entryIndex: 0),
+          ],
+          now: testNow,
+        ),
+        neighbors: neighbors,
+      );
+
+      await tapNeighbor(tester, '^J님 이웃 추가');
+      await tester.tap(find.text('추가'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('서로이웃'), findsOneWidget);
+    });
+
+    testWidgets('이웃을 다시 누르면 뺄지 묻고, 빼면 다시 이웃 추가가 된다', (tester) async {
+      final neighbors = SampleNeighborRepository(seed: false);
+      await neighbors.add(authorId: _suHot.authorId, name: '수');
+      await pumpScreen(tester, _viewer(), neighbors: neighbors);
+      expect(find.text('이웃'), findsOneWidget);
+
+      await tapNeighbor(tester, '^이웃, 수님 이웃에서 빼기');
+      expect(find.text('수님을 이웃에서 뺄까요?'), findsOneWidget);
+      await tester.tap(find.text('빼기'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(await neighbors.watch().first, isEmpty);
+      expect(find.text('이웃 추가'), findsOneWidget);
+    });
+
+    testWidgets('내 영상에는 이웃 버튼이 없다', (tester) async {
+      final mine = VideoPost(
+        id: 'mine',
+        authorId: myAuthorId,
+        author: myAuthorName,
+        caption: '내 영상',
+        postedAt: testNow,
+        likes: 0,
+        cellId: testCellId,
+        areaName: '성수1가',
+      );
+      await pumpScreen(
+        tester,
+        VideoViewerPage(
+          cellId: testCellId,
+          cellName: '서울숲',
+          videoCount: 1,
+          stories: [
+            Story(videos: [mine], entryIndex: 0),
+          ],
+          now: testNow,
+        ),
+      );
+
+      expect(find.text('이웃 추가'), findsNothing);
+      expect(find.text('이웃'), findsNothing);
     });
   });
 

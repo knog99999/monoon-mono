@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/app/router/app_router.dart';
 import 'package:monoon/data/sample/sample_comment_repository.dart';
 import 'package:monoon/data/sample/sample_like_repository.dart';
+import 'package:monoon/data/sample/sample_neighbor_repository.dart';
 import 'package:monoon/data/sample/sample_seen_repository.dart';
 import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
@@ -58,6 +59,7 @@ Future<SampleLikeRepository> pumpScreen(
   SampleLikeRepository? likes,
   SampleSeenRepository? seen,
   SampleCommentRepository? comments,
+  SampleNeighborRepository? neighbors,
   VideoPlaybackFactory? playbackFactory,
   VideoRecorderFactory? recorderFactory,
 }) async {
@@ -80,6 +82,7 @@ Future<SampleLikeRepository> pumpScreen(
         likes: likeRepository,
         seen: seen,
         comments: comments,
+        neighbors: neighbors,
       ),
       child: MaterialApp.router(
         theme: buildAppTheme(AccentPreset.pink),
