@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:monoon/domain/entities/my_likes.dart';
 import 'package:monoon/domain/entities/story.dart';
 import 'package:monoon/domain/entities/video_post.dart';
-import 'package:monoon/features/viewing/viewmodels/like_controller.dart';
 
 import '../../support/test_app.dart';
 
@@ -80,8 +80,7 @@ void main() {
     test('처음 보여줄 영상은 내가 누른 좋아요를 반영한다', () {
       final a = testVideo('가1', likes: 10, author: '갑', minutesAgo: 10);
       final b = testVideo('가2', likes: 10, author: '갑', minutesAgo: 20);
-      final likes = LikeController()..toggle(b);
-      addTearDown(likes.dispose);
+      final likes = const MyLikes().toggled(b.id);
 
       final result = storiesOfCell(
         cellVideos: [a, b],
@@ -176,8 +175,7 @@ void main() {
       final b = testVideo('나', likes: 5, author: '나', minutesAgo: 2);
       final c = testVideo('다', likes: 5, author: '다', minutesAgo: 3);
       final videos = [a, b, c];
-      final likes = LikeController()..toggle(c);
-      addTearDown(likes.dispose);
+      final likes = const MyLikes().toggled(c.id);
 
       List<String> order(int Function(VideoPost) likesOf) => storiesOfCell(
         cellVideos: videos,

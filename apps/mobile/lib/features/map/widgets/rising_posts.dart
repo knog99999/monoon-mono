@@ -2,13 +2,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
 import 'package:monoon/domain/entities/map_cell.dart';
 import 'package:monoon/domain/entities/video_post.dart';
+import 'package:monoon/features/map/viewmodels/map_state.dart';
 import 'package:monoon/features/map/widgets/cell_style.dart';
 import 'package:monoon/features/map/widgets/hex_geometry.dart';
-import 'package:monoon/features/viewing/viewmodels/like_controller.dart';
 
 /// 떠오르는 글의 순서. 최신 글과 좋아요 많은 글을 번갈아 띄운다.
 ///
@@ -202,17 +203,17 @@ class _Rising {
 
 /// 떠오르는 글 조각 하나. 작은 육각 썸네일과 한 줄 설명으로 이루어진다.
 /// 설명이 없는 영상은 썸네일만 보여준다.
-class RisingPostChip extends StatelessWidget {
+class RisingPostChip extends ConsumerWidget {
   const RisingPostChip({super.key, required this.post, required this.maxWidth});
 
   final VideoPost post;
   final double maxWidth;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final accent = MonoonColors.of(context).accent;
     final border = postChipBorder(
-      likes: LikeScope.of(context).likesOf(post),
+      likes: watchMapLikes(ref).likesOf(post),
       accent: accent,
     );
     final ink = Theme.of(context).colorScheme.onSurface;

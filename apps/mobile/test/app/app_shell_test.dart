@@ -51,6 +51,8 @@ Future<void> _pumpApp(
   FakeLocator? locator,
 }) async {
   await tester.pumpWidget(_app(playbacks: playbacks, locator: locator));
+  // 위치를 확인하고, 그다음 차례에 저장소에서 동네를 받아 온다.
+  await tester.pump();
   await tester.pump();
 }
 
@@ -79,6 +81,8 @@ Future<void> _comeBack(WidgetTester tester) async {
   ]) {
     tester.binding.handleAppLifecycleStateChanged(state);
   }
+  // 위치를 다시 확인하고, 칸이 바뀌었으면 새 동네를 받아 온다.
+  await tester.pump();
   await tester.pump();
   await tester.pump();
 }

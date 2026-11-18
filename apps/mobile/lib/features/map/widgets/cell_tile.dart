@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
 import 'package:monoon/domain/entities/map_cell.dart';
+import 'package:monoon/features/map/viewmodels/map_state.dart';
 import 'package:monoon/features/map/widgets/cell_style.dart';
 import 'package:monoon/features/map/widgets/hex_geometry.dart';
 import 'package:monoon/features/map/widgets/rising_posts.dart';
-import 'package:monoon/features/viewing/viewmodels/like_controller.dart';
 
 /// 칸과 칸 사이에 지도가 보이도록 육각형을 안쪽으로 줄이는 값.
 const double _gap = 6;
@@ -13,7 +14,7 @@ const double _gap = 6;
 ///
 /// 반투명한 타일, 좋아요에 따라 굵어지는 테두리, 칸 이름과 영상 개수,
 /// 칸 안에서 떠오르는 글로 이루어진다. 누르는 동작은 지도 화면이 육각형 모양으로 판정한다.
-class CellTile extends StatelessWidget {
+class CellTile extends ConsumerWidget {
   const CellTile({
     super.key,
     required this.cell,
@@ -37,10 +38,10 @@ class CellTile extends StatelessWidget {
   final int? seed;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final accent = MonoonColors.of(context).accent;
-    final heat = cell.heat(likesOf: LikeScope.of(context).likesOf);
+    final heat = cell.heat(likesOf: watchMapLikes(ref).likesOf);
     final border = cellBorder(
       heat: heat,
       mine: mine,

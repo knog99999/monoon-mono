@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/widgets/glass_surface.dart';
 import 'package:monoon/domain/entities/hex_offset.dart';
 import 'package:monoon/domain/entities/map_cell.dart';
-import 'package:monoon/domain/entities/story.dart';
+import 'package:monoon/domain/entities/my_likes.dart';
+import 'package:monoon/features/map/providers/map_providers.dart';
+import 'package:monoon/features/map/viewmodels/map_state.dart';
 import 'package:monoon/features/map/widgets/cell_tile.dart';
 import 'package:monoon/features/map/widgets/hex_geometry.dart';
 import 'package:monoon/features/map/widgets/map_backdrop.dart';
 import 'package:monoon/features/viewing/screens/video_viewer_page.dart';
-import 'package:monoon/features/viewing/viewmodels/like_controller.dart';
-import 'package:monoon/features/viewing/viewmodels/seen_videos.dart';
 
 const double _topBarMargin = 8;
 const double _topBarHeight = 44;
@@ -20,7 +21,7 @@ const double mapTopBarInset = _topBarMargin + _topBarHeight + _topBarMargin;
 /// 지도 탭. 내 칸을 가운데 두고 화면을 칸으로 채운다.
 ///
 /// 줌은 고정이고 지도를 움직일 수 없다. 규칙의 정본은 `docs/function-spec/map.md`다.
-class MapPage extends StatelessWidget {
+class MapPage extends ConsumerWidget {
   const MapPage({super.key, required this.neighborhood, this.seed});
 
   final Neighborhood neighborhood;
@@ -29,13 +30,12 @@ class MapPage extends StatelessWidget {
   final int? seed;
 
   /// 칸을 누르면 목록을 거치지 않고 그 칸의 영상을 바로 재생한다.
-  void _openCell(BuildContext context, MapCell cell) {
-    final stories = storiesOfCell(
-      cellVideos: cell.posts,
-      recentBy: neighborhood.recentBy,
-      likesOf: LikeScope.of(context).likesOf,
+  void _openCell(BuildContext context, WidgetRef ref, MapCell cell) {
+    final stories = ref.read(openCellProvider)(
+      cell: cell,
+      neighborhood: neighborhood,
+      likes: ref.read(mapLikesProvider).value ?? const MyLikes(),
       now: DateTime.now(),
-      isSeen: SeenScope.of(context).contains,
     );
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -50,7 +50,7 @@ class MapPage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return LayoutBuilder(
       builder: (context, constraints) {
         // 하단 바가 떠 있으면 지도는 바 아래까지 이어진다.
@@ -71,7 +71,7 @@ class MapPage extends StatelessWidget {
                 onTapUp: (details) {
                   final offset = layout.offsetAt(details.localPosition);
                   final cell = neighborhood.cells[offset];
-                  if (cell != null) _openCell(context, cell);
+                  if (cell != null) _openCell(context, ref, cell);
                 },
                 child: Stack(
                   clipBehavior: Clip.hardEdge,
@@ -85,7 +85,7 @@ class MapPage extends StatelessWidget {
                             cell: cell,
                             mine: offset == HexOffset.center,
                             labelAlignment: layout.labelAlignmentOf(offset),
-                            onTap: () => _openCell(context, cell),
+                            onTap: () => _openCell(context, ref, cell),
                             seed: seed == null ? null : seed! + index,
                           ),
                         ),

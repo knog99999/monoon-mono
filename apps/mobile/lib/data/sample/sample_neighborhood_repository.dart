@@ -1,0 +1,92 @@
+import 'dart:async';
+
+import 'package:monoon/core/utils/watch_stream.dart';
+import 'package:monoon/data/sample/sample_neighborhood.dart';
+import 'package:monoon/domain/entities/hex_offset.dart';
+import 'package:monoon/domain/entities/map_cell.dart';
+import 'package:monoon/domain/entities/my_place.dart';
+import 'package:monoon/domain/entities/video_post.dart';
+import 'package:monoon/domain/repositories/neighborhood_repository.dart';
+
+/// 나를 가리키는 값. 로그인을 붙이기 전까지 쓴다.
+const String myAuthorId = 'me';
+
+/// 내 닉네임. 로그인을 붙이기 전까지 쓴다.
+const String myAuthorName = '나';
+
+/// 예시 동네에 내가 올린 영상을 더해 보여준다. 서버를 붙이기 전까지 쓴다.
+///
+/// 내가 올린 영상은 앱을 실행하는 동안에만 남는다.
+class SampleNeighborhoodRepository implements NeighborhoodRepository {
+  /// [around]는 내가 있는 곳을 가운데 둔 예시 동네를 만든다. 테스트에서 바꿔 끼운다.
+  SampleNeighborhoodRepository({Neighborhood Function(MyPlace place)? around})
+    : _around = around ?? sampleNeighborhoodAt;
+
+  final Neighborhood Function(MyPlace place) _around;
+
+  /// 내가 올린 영상. 최근에 올린 것이 앞에 온다.
+  final List<VideoPost> _mine = [];
+
+  final _changes = StreamController<void>.broadcast(sync: true);
+  int _nextLocalId = 0;
+
+  @override
+  Stream<Neighborhood> watchAround(MyPlace place) =>
+      watchWithCurrent(() => _withMine(_around(place)), _changes.stream);
+
+  @override
+  Future<VideoPost> postVideo({
+    required MyPlace place,
+    required String filePath,
+    required Duration length,
+    required String caption,
+    DateTime? now,
+  }) async {
+    final video = VideoPost(
+      id: 'local-video-${_nextLocalId++}',
+      authorId: myAuthorId,
+      author: myAuthorName,
+      caption: caption,
+      postedAt: now ?? DateTime.now(),
+      likes: 0,
+      cellId: place.cellId,
+      areaName: place.areaName,
+      length: length,
+      filePath: filePath,
+    );
+    _mine.insert(0, video);
+    _changes.add(null);
+    return video;
+  }
+
+  /// 받아 온 동네에 내가 올린 영상을 더한다.
+  ///
+  /// 지금 내 칸에서 올린 영상은 내 칸의 맨 앞에 넣는다. 다른 칸에서 올린 영상은
+  /// 그 칸의 영상으로 남아 내 칸에는 보이지 않고, 한 사람의 영상을 모아 볼 때만 보인다.
+  Neighborhood _withMine(Neighborhood base) {
+    if (_mine.isEmpty) return base;
+
+    final cell = base.cells[HexOffset.center]!;
+    final here = [
+      for (final video in _mine)
+        if (video.cellId == cell.id) video,
+    ];
+    final elsewhere = [
+      for (final video in _mine)
+        if (video.cellId != cell.id) video,
+    ];
+    return Neighborhood(
+      areaName: base.areaName,
+      elsewhere: [...base.elsewhere, ...elsewhere],
+      cells: {
+        ...base.cells,
+        HexOffset.center: MapCell(
+          id: cell.id,
+          name: cell.name,
+          videoCount: cell.videoCount + here.length,
+          posts: [...here, ...cell.posts],
+        ),
+      },
+    );
+  }
+}

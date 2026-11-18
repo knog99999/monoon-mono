@@ -1,10 +1,13 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:monoon/app/shell/monoon_tab_bar.dart';
 import 'package:monoon/app/shell/placeholder_page.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
-import 'package:monoon/features/map/screens/map_page.dart';
-import 'package:monoon/features/map/viewmodels/neighborhood_store.dart';
+import 'package:monoon/domain/entities/my_place.dart';
+import 'package:monoon/features/map/screens/map_tab.dart';
 import 'package:monoon/features/me/screens/me_page.dart';
+import 'package:monoon/features/posting/providers/posting_providers.dart';
 import 'package:monoon/features/posting/recorder/video_recorder.dart';
 import 'package:monoon/features/posting/screens/compose_page.dart';
 import 'package:monoon/features/posting/screens/record_page.dart';
@@ -12,25 +15,25 @@ import 'package:monoon/features/posting/screens/record_page.dart';
 /// 하단 탭과 가운데 셔터를 가진 앱의 뼈대.
 ///
 /// 탭 구성의 정본은 `docs/ui-design/screens.md`다.
-class HomeShell extends StatefulWidget {
+class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({
     super.key,
     required this.accent,
     required this.onAccentChanged,
-    required this.store,
+    required this.place,
   });
 
   final AccentPreset accent;
   final ValueChanged<AccentPreset> onAccentChanged;
 
-  /// 지도에 보여줄 동네. 영상을 올리면 여기에 더해진다.
-  final NeighborhoodStore store;
+  /// 내가 지금 있는 곳. 지도는 이곳을 가운데 두고, 영상은 찍은 순간의 이곳에 올라간다.
+  final ValueListenable<MyPlace?> place;
 
   @override
-  State<HomeShell> createState() => _HomeShellState();
+  ConsumerState<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends ConsumerState<HomeShell> {
   MonoonTab _tab = MonoonTab.map;
 
   /// 영상을 찍고, 설명을 쓰고, 찍은 칸에 올린다.
@@ -39,23 +42,25 @@ class _HomeShellState extends State<HomeShell> {
   Future<void> _recordAndPost() async {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final store = widget.store;
+    final here = widget.place;
 
     while (true) {
       final video = await navigator.push<RecordedVideo>(
         MaterialPageRoute(
           fullscreenDialog: true,
           // 찍기 전에 내 칸이 바뀌면 올라갈 칸 이름도 따라 바뀐다.
-          builder: (_) => ListenableBuilder(
-            listenable: store,
-            builder: (context, _) => RecordPage(cellName: store.myCell.name),
+          builder: (_) => ValueListenableBuilder<MyPlace?>(
+            valueListenable: here,
+            builder: (context, place, _) =>
+                RecordPage(cellName: place?.cellName ?? ''),
           ),
         ),
       );
       if (video == null) return;
 
       // 찍은 순간에 있던 곳. 설명을 쓰는 동안 다른 칸으로 옮겨도 여기에 올라간다.
-      final place = store.myPlace;
+      final place = here.value;
+      if (place == null) return;
       final cellName = place.cellName;
 
       final caption = await navigator.push<String>(
@@ -65,7 +70,7 @@ class _HomeShellState extends State<HomeShell> {
       );
       if (caption == null) continue;
 
-      store.addMyVideo(
+      await ref.read(postVideoProvider)(
         place: place,
         filePath: video.path,
         length: video.length,
@@ -99,10 +104,11 @@ class _HomeShellState extends State<HomeShell> {
             // 다른 탭을 보는 동안에는 지도의 움직임을 멈춘다.
             TickerMode(
               enabled: _tab == MonoonTab.map,
-              child: ListenableBuilder(
-                listenable: widget.store,
-                builder: (context, _) =>
-                    MapPage(neighborhood: widget.store.neighborhood),
+              child: ValueListenableBuilder<MyPlace?>(
+                valueListenable: widget.place,
+                builder: (context, place, _) => place == null
+                    ? const SizedBox.shrink()
+                    : MapTab(place: place),
               ),
             ),
             // 지도 말고는 내용이 하단 바에 가려지지 않게 바 위에서 끝낸다.

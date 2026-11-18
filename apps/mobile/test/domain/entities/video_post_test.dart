@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:monoon/domain/entities/my_likes.dart';
 import 'package:monoon/domain/entities/video_post.dart';
-import 'package:monoon/features/viewing/viewmodels/like_controller.dart';
 
 import '../../support/test_app.dart';
 
@@ -77,8 +77,7 @@ void main() {
     });
 
     test('인기순은 내가 누른 좋아요를 반영한다', () {
-      final likes = LikeController()..toggle(mid);
-      addTearDown(likes.dispose);
+      final likes = const MyLikes().toggled(mid.id);
 
       // 중간(10+1)이 동점이던 영상(10)을 앞선다.
       expect(sortVideos(videos, VideoSort.popular, likesOf: likes.likesOf), [
