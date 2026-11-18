@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/data/sample/sample_comment_repository.dart';
@@ -154,6 +156,34 @@ void main() {
     active.value = false;
     await tester.pump();
     expect(find.bySemanticsLabel(RegExp('^새 알림')), findsNothing);
+  });
+
+  testWidgets('탭 위에 다른 창이 떠 있는 동안 온 알림은 읽지 않고, 창이 닫히면 읽는다', (tester) async {
+    final notifications = SampleNotificationRepository(seed: false);
+    await _pumpTab(tester, notifications: notifications);
+
+    // 화면 전체를 덮지 않는 창이라, 아래의 탭은 계속 살아 있다.
+    unawaited(
+      showDialog<void>(
+        context: tester.element(find.byType(NotificationsTab)),
+        builder: (_) => const AlertDialog(content: Text('창')),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    notifications.receive(_neighbor('민', read: false));
+    await tester.pump();
+    await tester.pump();
+    expect((await notifications.watch().first).single.read, isFalse);
+
+    Navigator.of(tester.element(find.text('창'))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+
+    expect((await notifications.watch().first).single.read, isTrue);
+    expect(find.bySemanticsLabel(RegExp('^새 알림, 민님')), findsOneWidget);
   });
 
   testWidgets('탭을 보고 있는 동안 새로 온 알림도 바로 읽은 것으로 치고 새 알림으로 구분한다', (tester) async {

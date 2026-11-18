@@ -281,6 +281,44 @@ void main() {
       expect(find.byKey(const Key('tab-badge')), findsNothing);
     });
 
+    testWidgets('알림에서 연 영상을 보는 동안 온 알림은 읽지 않은 채로 남고, 목록으로 돌아오면 읽는다', (
+      tester,
+    ) async {
+      final notifications = SampleNotificationRepository(seed: false)
+        ..receive(
+          HotCellNotification(
+            id: 'hot',
+            receivedAt: DateTime.now(),
+            read: true,
+            cellId: 'sample-se',
+            cellName: '한강공원',
+          ),
+        );
+      await _pumpApp(tester, notifications: notifications);
+      await tester.tap(find.text('알림'));
+      await _settle(tester);
+
+      await tester.tap(find.text('한강공원 칸에 영상이 몰리고 있어요'));
+      await _settle(tester);
+      expect(find.byType(CellScreen), findsOneWidget);
+
+      // 영상을 보는 동안 새 알림이 온다. 목록은 영상에 가려져 보이지 않는다.
+      notifications.receive(unread());
+      await tester.pump();
+      await tester.pump();
+      expect(
+        (await notifications.watch().first).firstWhere((n) => n.id == 'n').read,
+        isFalse,
+      );
+
+      // 목록으로 돌아오면 그때 읽은 것으로 치고, 새 알림으로 구분한다.
+      await tester.tap(find.byTooltip('지도로 돌아가기'));
+      await _settle(tester);
+      expect(find.byType(CellScreen), findsNothing);
+      expect((await notifications.watch().first).every((n) => n.read), isTrue);
+      expect(find.bySemanticsLabel(RegExp('^새 알림, J님')), findsOneWidget);
+    });
+
     testWidgets('다른 탭을 보는 동안 온 알림은 읽지 않은 채로 남아 점이 찍힌다', (tester) async {
       final notifications = SampleNotificationRepository(seed: false);
       await _pumpApp(tester, notifications: notifications);

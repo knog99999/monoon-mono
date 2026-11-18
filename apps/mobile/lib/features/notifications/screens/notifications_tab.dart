@@ -43,8 +43,12 @@ class _NotificationsTabState extends ConsumerState<NotificationsTab> {
   }
 
   /// 보고 있는 동안 읽지 않은 알림이 있으면 기억해 두고 읽은 것으로 친다.
+  ///
+  /// 알림 탭을 골라 두었어도, 알림에서 연 영상이나 다른 창이 위에 떠 있으면 목록이 보이지 않으므로
+  /// 읽지 않는다. 위의 화면이 닫혀 이 화면이 다시 맨 위가 되면 그때 읽는다.
   void _markSeen(List<AppNotification> notifications) {
-    if (!widget.active || _marking) return;
+    final visible = widget.active && (ModalRoute.isCurrentOf(context) ?? true);
+    if (!visible || _marking) return;
     final unread = [
       for (final n in notifications)
         if (!n.read) n.id,
