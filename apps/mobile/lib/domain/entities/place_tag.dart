@@ -51,3 +51,9 @@ class PlaceTag {
   @override
   String toString() => 'PlaceTag($id, $name, $category, $cellId)';
 }
+
+/// 칸 둘레에서 영상에 붙일 수 있는 장소. 둘 다 칸 가운데에서 가까운 것이 앞에 온다.
+///
+/// - [landmarks]: 공원, 관광지, 문화시설 같은 명소.
+/// - [stores]: 가게.
+typedef NearbyPlaces = ({List<PlaceTag> landmarks, List<PlaceTag> stores});

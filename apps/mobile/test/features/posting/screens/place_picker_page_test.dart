@@ -57,6 +57,90 @@ void main() {
     expect(picked.single, _store('먼 빵집', '빵/도넛'));
   });
 
+  testWidgets('명소를 가게보다 위에 따로 모아 보여주고, 이름으로 거르면 둘 다 거른다', (tester) async {
+    final picked = await _open(
+      tester,
+      FakePlaces(
+        [_store('공원 앞 카페'), _store('골목 빵집', '빵/도넛')],
+        landmarks: [
+          const PlaceTag(
+            id: 'tour-1',
+            name: '올림픽공원',
+            category: '관광지',
+            cellId: 'park',
+          ),
+          const PlaceTag(
+            id: 'tour-2',
+            name: '작은 미술관',
+            category: '문화시설',
+            cellId: 'near',
+          ),
+        ],
+      ),
+    );
+
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(top('명소'), lessThan(top('올림픽공원')));
+    expect(top('작은 미술관'), lessThan(top('가게')));
+    expect(top('가게'), lessThan(top('공원 앞 카페')));
+
+    await tester.enterText(find.byType(TextField), '공원');
+    await tester.pump();
+    expect(find.text('올림픽공원'), findsOneWidget);
+    expect(find.text('공원 앞 카페'), findsOneWidget);
+    expect(find.text('작은 미술관'), findsNothing);
+    expect(find.text('골목 빵집'), findsNothing);
+
+    await tester.tap(find.text('올림픽공원'));
+    await tester.pumpAndSettle();
+    expect(picked.single?.id, 'tour-1');
+    expect(picked.single?.cellId, 'park');
+  });
+
+  testWidgets('명소가 많으면 가까운 10곳만 보여주고, 이름으로 찾으면 나머지도 찾는다', (tester) async {
+    await _open(
+      tester,
+      FakePlaces(
+        [_store('모퉁이 카페')],
+        landmarks: [
+          for (var i = 1; i <= 12; i++)
+            PlaceTag(
+              id: 'tour-$i',
+              name: '명소 $i번',
+              category: '관광지',
+              cellId: 'near',
+            ),
+        ],
+      ),
+    );
+
+    // 가게 칸이 보일 때까지 내리면, 바로 위가 10번째 명소다.
+    await tester.scrollUntilVisible(
+      find.text('가게'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('명소 10번'), findsOneWidget);
+    expect(find.text('명소 11번'), findsNothing);
+    expect(find.text('명소 12번'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('명소 1번'),
+      -200,
+      scrollable: find.byType(Scrollable).last,
+    );
+
+    await tester.enterText(find.byType(TextField), '12번');
+    await tester.pump();
+    expect(find.text('명소 12번'), findsOneWidget);
+  });
+
+  testWidgets('명소가 없으면 명소 칸을 보여주지 않는다', (tester) async {
+    await _open(tester, FakePlaces([_store('모퉁이 카페')]));
+
+    expect(find.text('명소'), findsNothing);
+    expect(find.text('가게'), findsOneWidget);
+  });
+
   testWidgets('이름으로 거를 수 있고, 띄어쓰기와 대소문자는 가리지 않는다', (tester) async {
     await _open(
       tester,
@@ -79,7 +163,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField), '  반포 한강공원 ');
     await tester.pump();
-    expect(find.text('"반포 한강공원"(이)라는 가게를 찾지 못했어요.'), findsOneWidget);
+    expect(find.text('"반포 한강공원"(이)라는 장소를 찾지 못했어요.'), findsOneWidget);
 
     await tester.tap(find.text('"반포 한강공원" 직접 붙이기'));
     await tester.pumpAndSettle();

@@ -29,12 +29,16 @@ void main() {
     expect(place.cellId, 'my-cell');
   });
 
-  test('예시 가게는 물어본 칸에 있는 것으로 친다', () async {
+  test('예시 명소와 가게는 물어본 칸에 있는 것으로 친다', () async {
     final found = await FindNearbyPlaces(const SamplePlaceRepository())(
       'my-cell',
     );
 
-    expect(found, isNotEmpty);
-    expect(found.every((p) => p.cellId == 'my-cell' && !p.isCustom), isTrue);
+    expect(found.landmarks, isNotEmpty);
+    expect(found.stores, isNotEmpty);
+    for (final place in [...found.landmarks, ...found.stores]) {
+      expect(place.cellId, 'my-cell');
+      expect(place.isCustom, isFalse);
+    }
   });
 }

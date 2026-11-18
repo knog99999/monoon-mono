@@ -7,9 +7,12 @@ import 'package:monoon/features/posting/viewmodels/posting_state.dart';
 
 /// 영상에 붙일 장소를 고르는 화면. 고르면 그 장소를 가지고 닫힌다.
 ///
-/// 칸 둘레의 가게가 가까운 순으로 나오고, 이름으로 거를 수 있다.
+/// 위에는 칸 둘레의 명소가, 아래에는 가게가 가까운 순으로 나오고, 이름으로 거를 수 있다.
 /// 목록에 없는 곳은 검색창에 쓴 이름 그대로 붙일 수 있다.
 /// 규칙의 정본은 `docs/function-spec/posting.md`의 "장소 태그"다.
+/// 찾는 말이 없을 때 보여주는 명소 수.
+const _landmarksShown = 10;
+
 class PlacePickerPage extends ConsumerStatefulWidget {
   const PlacePickerPage({super.key, required this.cellId});
 
@@ -52,21 +55,49 @@ class _PlacePickerPageState extends ConsumerState<PlacePickerPage> {
       ),
     );
 
+    Widget section(String title) => Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+      child: Semantics(
+        header: true,
+        child: Text(
+          title,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
+
     final List<Widget> results = switch (places) {
       AsyncData(:final value) => () {
-        final found = filterPlaces(value, query);
-        if (found.isEmpty) {
+        // 명소가 많은 곳(궁궐 둘레 등)에서 가게가 너무 아래로 밀리지 않게,
+        // 찾는 말이 없을 때는 가까운 명소 몇 곳만 보여준다.
+        final landmarks = query.isEmpty
+            ? value.landmarks.take(_landmarksShown).toList()
+            : filterPlaces(value.landmarks, query);
+        final stores = filterPlaces(value.stores, query);
+        if (landmarks.isEmpty && stores.isEmpty) {
           return [
             message(
               query.isEmpty
-                  ? '둘레에서 가게를 찾지 못했어요.\n장소 이름을 직접 써서 붙일 수 있어요.'
-                  : '"$query"(이)라는 가게를 찾지 못했어요.',
+                  ? '둘레에서 장소를 찾지 못했어요.\n장소 이름을 직접 써서 붙일 수 있어요.'
+                  : '"$query"(이)라는 장소를 찾지 못했어요.',
             ),
           ];
         }
         return [
-          for (final place in found)
-            _PlaceTile(place: place, onTap: () => _pick(place)),
+          if (landmarks.isNotEmpty) ...[
+            section('명소'),
+            for (final place in landmarks)
+              _PlaceTile(place: place, onTap: () => _pick(place)),
+          ],
+          if (stores.isNotEmpty) ...[
+            section('가게'),
+            for (final place in stores)
+              _PlaceTile(place: place, onTap: () => _pick(place)),
+          ],
         ];
       }(),
       AsyncError() => [
@@ -108,7 +139,7 @@ class _PlacePickerPageState extends ConsumerState<PlacePickerPage> {
               controller: _query,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
-                hintText: '가게 이름으로 찾기',
+                hintText: '장소 이름으로 찾기',
                 prefixIcon: const Padding(
                   padding: EdgeInsets.all(12),
                   child: MonoonIcon(MonoonIcons.search, size: 20),
@@ -139,7 +170,8 @@ class _PlacePickerPageState extends ConsumerState<PlacePickerPage> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
                   child: Text(
-                    '가게 정보: 소상공인시장진흥공단 상가(상권)정보',
+                    '장소 정보: 한국관광공사 국문 관광정보 서비스, '
+                    '소상공인시장진흥공단 상가(상권)정보',
                     style: TextStyle(
                       fontSize: 11,
                       color: scheme.onSurfaceVariant,

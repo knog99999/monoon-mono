@@ -61,15 +61,17 @@ flutter pub get
 flutter run
 ```
 
-장소 태그에서 실제 가게를 찾으려면 공공데이터포털 인증키가 필요하다. 키가 없으면 예시 가게를 보여준다.
+장소 태그에서 실제 명소와 가게를 찾으려면 공공데이터포털 인증키가 필요하다. 키가 없으면 예시 명소와 가게를 보여준다.
 
-1. [공공데이터포털](https://www.data.go.kr/data/15012005/openapi.do)에서 "소상공인시장진흥공단_상가(상권)정보"를 활용신청한다.
+1. 공공데이터포털에서 [소상공인시장진흥공단_상가(상권)정보](https://www.data.go.kr/data/15012005/openapi.do)와 [한국관광공사_국문 관광정보 서비스_GW](https://www.data.go.kr/data/15101578/openapi.do)를 활용신청한다. 두 서비스는 같은 키를 쓴다.
 2. `.env.example`을 `.env.dev`로 복사하고 `PUBLIC_DATA_SERVICE_KEY`에 "일반 인증키(Decoding)"를 넣는다. `.env.dev`는 커밋하지 않는다.
 3. 키를 넘겨 실행한다.
 
 ```bash
 flutter run --dart-define-from-file=.env.dev
 ```
+
+개발계정은 상가정보를 짧은 시간에 10번 넘게 부르면 1분쯤 막힌다. 앱은 같은 칸의 가게를 30분 동안 기억해 다시 부르지 않는다.
 
 ## 기기 기능
 
