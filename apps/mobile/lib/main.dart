@@ -9,5 +9,6 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await lockToPortrait();
   registerIconLicense();
+  await prepareDevices();
   runApp(ProviderScope(overrides: appOverrides, child: const MonoonApp()));
 }

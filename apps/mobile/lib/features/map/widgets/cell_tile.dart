@@ -57,7 +57,9 @@ class CellTile extends ConsumerWidget {
         fit: StackFit.expand,
         children: [
           if (heat >= hotHeat) _Ripple(color: accent),
-          CustomPaint(painter: _CellPainter(border: border)),
+          CustomPaint(
+            painter: CellShapePainter(border: border, mine: mine),
+          ),
           ClipPath(
             clipper: const HexClipper(inset: _gap + 3),
             child: RisingPosts(cell: cell, seed: seed),
@@ -94,17 +96,24 @@ class CellTile extends ConsumerWidget {
   }
 }
 
-class _CellPainter extends CustomPainter {
-  const _CellPainter({required this.border});
+/// 칸의 바탕과 테두리를 그린다.
+class CellShapePainter extends CustomPainter {
+  const CellShapePainter({required this.border, required this.mine});
 
   final CellBorder border;
+
+  /// 내 칸인지.
+  final bool mine;
+
+  /// 칸 바탕의 흰색 불투명도. 내 칸은 바탕 없이 테두리만 그려 뒤의 지도가 그대로 보인다.
+  double get fillOpacity => mine ? 0 : 0.62;
 
   @override
   void paint(Canvas canvas, Size size) {
     final path = hexPath(size.center(Offset.zero), size.height / 2 - _gap);
     canvas.drawPath(
       path,
-      Paint()..color = Colors.white.withValues(alpha: 0.62),
+      Paint()..color = Colors.white.withValues(alpha: fillOpacity),
     );
     canvas.drawPath(
       path,
@@ -117,7 +126,8 @@ class _CellPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_CellPainter oldDelegate) =>
+  bool shouldRepaint(CellShapePainter oldDelegate) =>
+      oldDelegate.mine != mine ||
       oldDelegate.border.color != border.color ||
       oldDelegate.border.width != border.width;
 }

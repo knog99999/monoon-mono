@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:monoon/features/map/backdrop/map_view.dart';
 
 /// 지도 SDK가 들어오기 전까지 쓰는 자리 표시 배경.
 ///
@@ -75,3 +76,8 @@ class _BackdropPainter extends CustomPainter {
   @override
   bool shouldRepaint(_BackdropPainter oldDelegate) => false;
 }
+
+/// 지도 SDK 없이 단순한 배경을 그린다. 지도 키가 없을 때와 테스트에서 쓴다.
+const drawnMapBackdrop = MapBackdropBuilder(_drawn);
+
+Widget _drawn(BuildContext context, MapView? view) => const MapBackdrop();

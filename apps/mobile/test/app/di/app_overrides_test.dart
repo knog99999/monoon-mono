@@ -40,6 +40,8 @@ final _declared = <ProviderListenable<Object?>>[
   watchUnreadNotificationCountProvider,
   markNotificationsReadProvider,
   postVideoProvider,
+  findNearbyPlacesProvider,
+  mapBackdropProvider,
 ];
 
 void main() {

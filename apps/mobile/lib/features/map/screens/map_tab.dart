@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:monoon/domain/entities/my_place.dart';
 import 'package:monoon/features/map/screens/map_page.dart';
 import 'package:monoon/features/map/viewmodels/map_state.dart';
-import 'package:monoon/features/map/widgets/map_backdrop.dart';
+import 'package:monoon/features/map/providers/map_providers.dart';
 
 /// 지도 탭. [place]를 가운데 둔 동네를 받아 와 보여준다.
 ///
@@ -16,7 +16,9 @@ class MapTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final neighborhood = ref.watch(neighborhoodProvider(place)).value;
-    if (neighborhood == null) return const MapBackdrop();
+    if (neighborhood == null) {
+      return ref.watch(mapBackdropProvider).build(context, null);
+    }
     return MapPage(neighborhood: neighborhood);
   }
 }
