@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:monoon/designsystem/widgets/monoon_wordmark.dart';
 import 'package:monoon/domain/entities/my_place.dart';
 import 'package:monoon/domain/failures/locate_failure.dart';
 import 'package:monoon/features/location/screens/location_gate.dart';
@@ -53,11 +54,14 @@ void main() {
   });
 
   group('위치를 확인하는 동안', () {
-    testWidgets('찾고 있다고 알리고, 다음 화면은 보여주지 않는다', (tester) async {
+    testWidgets('가운데에 워드마크만 보여주고, 다음 화면은 보여주지 않는다', (tester) async {
       final locator = FakeLocator(place: _seongsu)..gate = Completer<void>();
       final places = await _pumpGate(tester, locator);
 
-      expect(find.text('내가 있는 칸을 찾고 있어요'), findsOneWidget);
+      expect(find.byType(MonoonWordmark), findsOneWidget);
+      // 앱을 여는 화면과 같은 모습이라, 찾고 있다는 글이나 돌아가는 표시는 두지 않는다.
+      expect(find.byType(Text), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.textContaining('지도'), findsNothing);
       expect(places, isEmpty);
     });
@@ -69,7 +73,7 @@ void main() {
 
       expect(places, [_seongsu]);
       expect(find.text('지도: 성수역'), findsOneWidget);
-      expect(find.text('내가 있는 칸을 찾고 있어요'), findsNothing);
+      expect(find.byType(MonoonWordmark), findsNothing);
     });
   });
 
@@ -137,7 +141,7 @@ void main() {
       expect(find.text('지도: 성수역'), findsOneWidget);
     });
 
-    testWidgets('다시 시도하는 동안에는 찾고 있다고 알린다', (tester) async {
+    testWidgets('다시 시도하는 동안에는 워드마크를 보여준다', (tester) async {
       final locator = FakeLocator(problem: LocateProblem.failed);
       await _pumpGate(tester, locator);
       await tester.pump();
@@ -146,7 +150,7 @@ void main() {
       await tester.tap(find.text('다시 시도'));
       await tester.pump();
 
-      expect(find.text('내가 있는 칸을 찾고 있어요'), findsOneWidget);
+      expect(find.byType(MonoonWordmark), findsOneWidget);
       expect(find.text('위치를 찾지 못했어요'), findsNothing);
     });
 
@@ -225,7 +229,7 @@ void main() {
       await _comeBack(tester);
 
       expect(find.text('위치를 쓸 수 없어요'), findsOneWidget);
-      expect(find.text('내가 있는 칸을 찾고 있어요'), findsNothing);
+      expect(find.byType(MonoonWordmark), findsNothing);
     });
 
     testWidgets('돌아왔더니 이유가 달라졌으면 안내를 바꾼다', (tester) async {
@@ -275,7 +279,7 @@ void main() {
       await _comeBack(tester);
 
       expect(find.text('지도: 성수역'), findsOneWidget);
-      expect(find.text('내가 있는 칸을 찾고 있어요'), findsNothing);
+      expect(find.byType(MonoonWordmark), findsNothing);
     });
 
     testWidgets('확인에 실패해도 마지막으로 확인한 칸을 그대로 둔다', (tester) async {

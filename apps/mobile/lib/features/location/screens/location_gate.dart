@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
+import 'package:monoon/designsystem/widgets/monoon_wordmark.dart';
 import 'package:monoon/domain/entities/my_place.dart';
 import 'package:monoon/domain/failures/locate_failure.dart';
 import 'package:monoon/domain/repositories/place_locator.dart';
@@ -97,18 +98,20 @@ class _LocationGateState extends State<LocationGate>
     if (_place != null) return widget.builder(context);
 
     final problem = _problem;
+    // 확인하는 동안은 앱을 여는 화면과 같은 자리에 워드마크를 둔다. 상태바를 빼지 않고 화면 전체의 가운데다.
+    if (problem == null) {
+      return const Scaffold(body: Center(child: _Locating()));
+    }
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 32),
-            child: problem == null
-                ? const _Locating()
-                : _ProblemView(
-                    problem: problem,
-                    onRetry: () => _locate(askPermission: true),
-                    onOpenSettings: () => widget.locator.openSettings(problem),
-                  ),
+            child: _ProblemView(
+              problem: problem,
+              onRetry: () => _locate(askPermission: true),
+              onOpenSettings: () => widget.locator.openSettings(problem),
+            ),
           ),
         ),
       ),
@@ -116,25 +119,14 @@ class _LocationGateState extends State<LocationGate>
   }
 }
 
-/// 위치를 확인하는 동안 보여주는 안내.
+/// 위치를 확인하는 동안 보여주는 화면. 앱을 여는 화면(스플래시)과 같은 모습이라 바로 이어진다.
+///
+/// 규칙의 정본은 `docs/function-spec/map.md`의 "확인하는 동안"이다.
 class _Locating extends StatelessWidget {
   const _Locating();
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const SizedBox(
-          width: 28,
-          height: 28,
-          child: CircularProgressIndicator(strokeWidth: 2.5),
-        ),
-        const SizedBox(height: 20),
-        Text('내가 있는 칸을 찾고 있어요', style: Theme.of(context).textTheme.bodyLarge),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => const MonoonWordmark(height: 27);
 }
 
 /// 위치를 어떻게 쓰는지 알리는 말. 문장마다 줄을 바꿔서 낱말 중간에서 끊기지 않게 한다.
