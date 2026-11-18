@@ -1,32 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/domain/entities/place_tag.dart';
-import 'package:monoon/domain/repositories/place_repository.dart';
 import 'package:monoon/features/posting/screens/place_picker_page.dart';
 
+import '../../../support/fake_places.dart';
 import '../../../support/test_app.dart';
-
-/// 정해 둔 장소를 돌려주거나, [fails]면 실패하는 가짜 저장소.
-class _Places implements PlaceRepository {
-  _Places(this.places);
-
-  final List<PlaceTag> places;
-  bool fails = false;
-  int calls = 0;
-
-  @override
-  Future<List<PlaceTag>> nearby(String cellId) async {
-    calls++;
-    if (fails) throw const PlaceSearchException('끊김');
-    return places;
-  }
-}
 
 PlaceTag _store(String name, [String category = '카페']) =>
     PlaceTag(id: 'id-$name', name: name, category: category, cellId: 'near');
 
 /// 장소 고르는 화면을 열고, 고른 장소를 [picked]에 담는다.
-Future<List<PlaceTag?>> _open(WidgetTester tester, _Places places) async {
+Future<List<PlaceTag?>> _open(WidgetTester tester, FakePlaces places) async {
   final picked = <PlaceTag?>[];
   await pumpScreen(
     tester,
@@ -57,7 +41,7 @@ void main() {
   testWidgets('둘레의 가게를 받은 순서대로 업종과 함께 보여주고, 고르면 그 가게를 가지고 닫힌다', (tester) async {
     final picked = await _open(
       tester,
-      _Places([_store('가까운 카페'), _store('먼 빵집', '빵/도넛')]),
+      FakePlaces([_store('가까운 카페'), _store('먼 빵집', '빵/도넛')]),
     );
 
     expect(
@@ -76,7 +60,7 @@ void main() {
   testWidgets('이름으로 거를 수 있고, 띄어쓰기와 대소문자는 가리지 않는다', (tester) async {
     await _open(
       tester,
-      _Places([_store('모퉁이 카페'), _store('Cafe Lily'), _store('골목 빵집')]),
+      FakePlaces([_store('모퉁이 카페'), _store('Cafe Lily'), _store('골목 빵집')]),
     );
 
     await tester.enterText(find.byType(TextField), '모퉁이카페');
@@ -91,7 +75,7 @@ void main() {
   });
 
   testWidgets('목록에 없는 곳은 쓴 이름 그대로 내 칸에 있는 장소로 붙인다', (tester) async {
-    final picked = await _open(tester, _Places([_store('모퉁이 카페')]));
+    final picked = await _open(tester, FakePlaces([_store('모퉁이 카페')]));
 
     await tester.enterText(find.byType(TextField), '  반포 한강공원 ');
     await tester.pump();
@@ -108,7 +92,7 @@ void main() {
   });
 
   testWidgets('가게를 불러오지 못해도 이름을 직접 써서 붙일 수 있고, 다시 불러올 수 있다', (tester) async {
-    final places = _Places([_store('모퉁이 카페')])..fails = true;
+    final places = FakePlaces([_store('모퉁이 카페')])..fails = true;
     final picked = await _open(tester, places);
 
     expect(find.textContaining('불러오지 못했어요'), findsOneWidget);
@@ -127,7 +111,7 @@ void main() {
   });
 
   testWidgets('그냥 닫으면 아무 장소도 가지지 않는다', (tester) async {
-    final picked = await _open(tester, _Places([_store('모퉁이 카페')]));
+    final picked = await _open(tester, FakePlaces([_store('모퉁이 카페')]));
 
     await tester.tap(find.byTooltip('닫기'));
     await tester.pumpAndSettle();
