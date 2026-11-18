@@ -22,6 +22,12 @@ enum MonoonIcons {
   /// 이웃으로 추가.
   userAdd('user_add'),
 
+  /// 더하기.
+  add('add'),
+
+  /// 됐음, 고름.
+  check('check'),
+
   /// 위치, 동 이름.
   pin('pin'),
 
