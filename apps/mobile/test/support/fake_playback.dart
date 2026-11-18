@@ -47,9 +47,13 @@ class FakePlayback implements VideoPlayback {
   Widget buildView(BuildContext context) =>
       ColoredBox(key: Key('fake-playback-$filePath'), color: Colors.teal);
 
+  /// 실제 재생 장치처럼 처음 장면으로 옮기기를 기다린 뒤에 재생한다.
+  /// 그래서 이 호출 바로 뒤에 [pause]를 불러도, 재생이 그보다 늦게 시작된다.
   @override
   Future<void> playFromStart() async {
     played++;
+    await Future<void>.value();
+    if (disposed) return;
     paused = false;
   }
 
