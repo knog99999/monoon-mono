@@ -7,7 +7,10 @@ abstract final class Routes {
   static const home = '/';
 
   /// 칸의 영상. `:cellId`에 칸의 구분값이 들어간다.
-  static const cellPattern = '/cells/:cellId';
+  static const cellPattern = '/$cellChild';
+
+  /// 하단 탭 아래에 붙는 칸의 영상 경로.
+  static const cellChild = 'cells/:cellId';
 
   /// 칸의 구분값으로 들어갈 칸의 영상 경로.
   static String cell(String cellId) => '/cells/${Uri.encodeComponent(cellId)}';

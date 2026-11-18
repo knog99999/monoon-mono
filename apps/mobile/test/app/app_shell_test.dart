@@ -308,6 +308,38 @@ void main() {
       expect(find.text('한강공원 칸'), findsOneWidget);
     });
 
+    testWidgets('밖에서 칸의 영상으로 바로 들어와도, 닫으면 지도로 돌아온다', (tester) async {
+      tester.binding.platformDispatcher.defaultRouteNameTestValue = Routes.cell(
+        'sample-se',
+      );
+      addTearDown(
+        tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
+      );
+      await _pumpApp(tester);
+      await _settle(tester);
+      expect(find.byType(CellScreen), findsOneWidget);
+
+      await tester.tap(find.byTooltip('지도로 돌아가기'));
+      await _settle(tester);
+
+      expect(find.byType(CellScreen), findsNothing);
+      expect(find.byType(MapPage), findsOneWidget);
+    });
+
+    testWidgets('실제 위치의 내 칸으로 바로 들어와도 그 칸의 영상이 열린다', (tester) async {
+      tester.binding.platformDispatcher.defaultRouteNameTestValue = Routes.cell(
+        _pangyo.cellId,
+      );
+      addTearDown(
+        tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
+      );
+      await _pumpApp(tester, locator: FakeLocator(place: _pangyo));
+      await _settle(tester);
+
+      expect(find.byType(CellScreen), findsOneWidget);
+      expect(find.text('삼평동 칸'), findsOneWidget);
+    });
+
     testWidgets('칸의 영상을 닫으면 지도로 돌아온다', (tester) async {
       await _pumpApp(tester);
 

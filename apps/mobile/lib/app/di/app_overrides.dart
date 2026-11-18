@@ -3,7 +3,10 @@ import 'package:monoon/data/device/device_place_locator.dart';
 import 'package:monoon/data/sample/sample_like_repository.dart';
 import 'package:monoon/data/sample/sample_neighborhood_repository.dart';
 import 'package:monoon/data/sample/sample_seen_repository.dart';
+import 'package:monoon/domain/entities/my_place.dart';
+import 'package:monoon/domain/failures/locate_failure.dart';
 import 'package:monoon/domain/repositories/like_repository.dart';
+import 'package:monoon/domain/repositories/place_locator.dart';
 import 'package:monoon/domain/repositories/neighborhood_repository.dart';
 import 'package:monoon/domain/repositories/seen_repository.dart';
 import 'package:monoon/domain/usecases/likes.dart';
@@ -26,17 +29,23 @@ import 'package:monoon/features/viewing/providers/viewing_providers.dart';
 ///
 /// 서버를 붙이기 전이라 저장소는 예시 구현이다. 서버를 붙이면 여기서 바꿔 끼운다.
 final List<Override> appOverrides = [
-  ...deviceOverrides(),
+  ...deviceOverrides(neighborhood: _sampleNeighborhood),
   ...useCaseOverrides(
-    neighborhood: SampleNeighborhoodRepository(),
+    neighborhood: _sampleNeighborhood,
     likes: SampleLikeRepository(),
     seen: SampleSeenRepository(),
   ),
 ];
 
+final _sampleNeighborhood = SampleNeighborhoodRepository();
+
 /// 기기 장치. 테스트는 이 대신 가짜 장치를 연결한다.
-List<Override> deviceOverrides() => [
-  placeLocatorProvider.overrideWith((ref) => DevicePlaceLocator()),
+List<Override> deviceOverrides({
+  required SampleNeighborhoodRepository neighborhood,
+}) => [
+  placeLocatorProvider.overrideWith(
+    (ref) => tellingSample(DevicePlaceLocator(), neighborhood),
+  ),
   videoRecorderFactoryProvider.overrideWithValue(CameraVideoRecorder.new),
   recordedVideoPreviewProvider.overrideWithValue(
     (context, video) => RecordedVideoPreview(video: video),
@@ -65,3 +74,32 @@ List<Override> useCaseOverrides({
   ),
   postVideoProvider.overrideWithValue(PostVideo(neighborhood)),
 ];
+
+/// 내가 있는 곳을 알아낼 때마다 예시 저장소에 알려 주는 위치 장치.
+///
+/// 예시 저장소는 내 둘레의 칸만 알아서, 지도를 열기 전에 칸의 영상으로 바로 들어오면
+/// 내 칸을 찾지 못한다. 서버를 붙이면 칸 번호만으로 칸을 찾으므로 없앤다.
+PlaceLocator tellingSample(
+  PlaceLocator locator,
+  SampleNeighborhoodRepository neighborhood,
+) => TellingSampleLocator(locator, neighborhood);
+
+/// [inner]가 알아낸 곳을 예시 저장소에도 알려 준다. [tellingSample]이 만든다.
+class TellingSampleLocator implements PlaceLocator {
+  const TellingSampleLocator(this.inner, this._neighborhood);
+
+  /// 실제로 위치를 알아내는 장치.
+  final PlaceLocator inner;
+  final SampleNeighborhoodRepository _neighborhood;
+
+  @override
+  Future<MyPlace> locate({bool askPermission = true}) async {
+    final place = await inner.locate(askPermission: askPermission);
+    _neighborhood.remember(place);
+    return place;
+  }
+
+  @override
+  Future<void> openSettings(LocateProblem problem) =>
+      inner.openSettings(problem);
+}
