@@ -14,7 +14,11 @@ Stream<T> watchWithCurrent<T>(T Function() current, Stream<void> changes) {
       controller.add(current());
       subscription = changes.listen((_) => controller.add(current()));
     },
-    onCancel: () => subscription?.cancel(),
+    // 취소가 끝나기를 기다리지 않는다. 기다리게 하면 `first`처럼 값을 받고 바로
+    // 그만 지켜보는 쪽이, 안쪽 구독의 취소가 끝날 때까지 값을 받지 못한다.
+    onCancel: () {
+      subscription?.cancel();
+    },
   );
   return controller.stream;
 }

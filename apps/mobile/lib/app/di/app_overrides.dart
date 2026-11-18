@@ -57,9 +57,11 @@ List<Override> useCaseOverrides({
     WatchNeighborhood(neighborhood),
   ),
   mapWatchLikesProvider.overrideWithValue(WatchMyLikes(likes)),
-  openCellProvider.overrideWithValue(OpenCell(seen)),
   viewingWatchLikesProvider.overrideWithValue(WatchMyLikes(likes)),
   toggleLikeProvider.overrideWithValue(ToggleLike(likes)),
   markSeenProvider.overrideWithValue(MarkSeen(seen)),
+  openCellProvider.overrideWithValue(
+    OpenCell(neighborhood: neighborhood, likes: likes, seen: seen),
+  ),
   postVideoProvider.overrideWithValue(PostVideo(neighborhood)),
 ];

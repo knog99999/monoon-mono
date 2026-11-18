@@ -20,10 +20,10 @@ final _declared = <ProviderListenable<Object?>>[
   videoPlaybackFactoryProvider,
   mapWatchNeighborhoodProvider,
   mapWatchLikesProvider,
-  openCellProvider,
   viewingWatchLikesProvider,
   toggleLikeProvider,
   markSeenProvider,
+  openCellProvider,
   postVideoProvider,
 ];
 

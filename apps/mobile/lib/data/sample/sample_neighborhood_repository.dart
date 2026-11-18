@@ -24,6 +24,11 @@ class SampleNeighborhoodRepository implements NeighborhoodRepository {
 
   final Neighborhood Function(MyPlace place) _around;
 
+  /// 마지막으로 지켜본 곳. 칸 하나나 한 사람의 영상은 이곳의 동네에서 찾는다.
+  ///
+  /// 예시 데이터는 내 둘레의 칸만 있어서, 서버처럼 아무 칸이나 찾을 수는 없다.
+  MyPlace _lastPlace = samplePlace;
+
   /// 내가 올린 영상. 최근에 올린 것이 앞에 온다.
   final List<VideoPost> _mine = [];
 
@@ -31,8 +36,24 @@ class SampleNeighborhoodRepository implements NeighborhoodRepository {
   int _nextLocalId = 0;
 
   @override
-  Stream<Neighborhood> watchAround(MyPlace place) =>
-      watchWithCurrent(() => _withMine(_around(place)), _changes.stream);
+  Stream<Neighborhood> watchAround(MyPlace place) {
+    _lastPlace = place;
+    return watchWithCurrent(() => _withMine(_around(place)), _changes.stream);
+  }
+
+  Neighborhood get _current => _withMine(_around(_lastPlace));
+
+  @override
+  Future<MapCell?> cell(String cellId) async {
+    for (final cell in _current.cells.values) {
+      if (cell.id == cellId) return cell;
+    }
+    return null;
+  }
+
+  @override
+  Future<List<VideoPost>> recentBy(String authorId) async =>
+      _current.recentBy(authorId).toList();
 
   @override
   Future<VideoPost> postVideo({

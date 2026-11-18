@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:monoon/core/navigation/routes.dart';
 import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/widgets/glass_surface.dart';
 import 'package:monoon/domain/entities/hex_offset.dart';
 import 'package:monoon/domain/entities/map_cell.dart';
-import 'package:monoon/domain/entities/my_likes.dart';
-import 'package:monoon/features/map/providers/map_providers.dart';
-import 'package:monoon/features/map/viewmodels/map_state.dart';
 import 'package:monoon/features/map/widgets/cell_tile.dart';
 import 'package:monoon/features/map/widgets/hex_geometry.dart';
 import 'package:monoon/features/map/widgets/map_backdrop.dart';
-import 'package:monoon/features/viewing/screens/video_viewer_page.dart';
 
 const double _topBarMargin = 8;
 const double _topBarHeight = 44;
@@ -21,7 +18,7 @@ const double mapTopBarInset = _topBarMargin + _topBarHeight + _topBarMargin;
 /// 지도 탭. 내 칸을 가운데 두고 화면을 칸으로 채운다.
 ///
 /// 줌은 고정이고 지도를 움직일 수 없다. 규칙의 정본은 `docs/function-spec/map.md`다.
-class MapPage extends ConsumerWidget {
+class MapPage extends StatelessWidget {
   const MapPage({super.key, required this.neighborhood, this.seed});
 
   final Neighborhood neighborhood;
@@ -30,27 +27,11 @@ class MapPage extends ConsumerWidget {
   final int? seed;
 
   /// 칸을 누르면 목록을 거치지 않고 그 칸의 영상을 바로 재생한다.
-  void _openCell(BuildContext context, WidgetRef ref, MapCell cell) {
-    final stories = ref.read(openCellProvider)(
-      cell: cell,
-      neighborhood: neighborhood,
-      likes: ref.read(mapLikesProvider).value ?? const MyLikes(),
-      now: DateTime.now(),
-    );
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => VideoViewerPage(
-          cellId: cell.id,
-          cellName: cell.name,
-          videoCount: cell.videoCount,
-          stories: stories,
-        ),
-      ),
-    );
-  }
+  void _openCell(BuildContext context, MapCell cell) =>
+      context.push(Routes.cell(cell.id));
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         // 하단 바가 떠 있으면 지도는 바 아래까지 이어진다.
@@ -71,7 +52,7 @@ class MapPage extends ConsumerWidget {
                 onTapUp: (details) {
                   final offset = layout.offsetAt(details.localPosition);
                   final cell = neighborhood.cells[offset];
-                  if (cell != null) _openCell(context, ref, cell);
+                  if (cell != null) _openCell(context, cell);
                 },
                 child: Stack(
                   clipBehavior: Clip.hardEdge,
@@ -85,7 +66,7 @@ class MapPage extends ConsumerWidget {
                             cell: cell,
                             mine: offset == HexOffset.center,
                             labelAlignment: layout.labelAlignmentOf(offset),
-                            onTap: () => _openCell(context, ref, cell),
+                            onTap: () => _openCell(context, cell),
                             seed: seed == null ? null : seed! + index,
                           ),
                         ),

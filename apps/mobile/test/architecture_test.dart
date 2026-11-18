@@ -45,13 +45,8 @@ const _domainDartLibraries = {
   'dart:typed_data',
 };
 
-/// 옮기는 동안 남아 있는 위반. 줄어들기만 해야 하고, 다 옮기면 비어 있어야 한다.
-///
-/// 지도가 칸을 누르면 영상 화면을 직접 연다. 화면 이동을 바꾸는 단계에서 없앤다.
-const _knownViolations = <String>{
-  'lib/features/map/screens/map_page.dart'
-      ' → package:monoon/features/viewing/screens/video_viewer_page.dart',
-};
+/// 옮기는 동안 남아 있던 위반. 다 옮겨서 비어 있다. 새로 더하지 않는다.
+const _knownViolations = <String>{};
 
 /// `lib/` 아래 파일이 속한 레이어. 레이어 폴더 밖에 있으면 null이다.
 String? _layerOf(String file) {
