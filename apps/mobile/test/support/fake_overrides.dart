@@ -5,6 +5,7 @@ import 'package:monoon/data/sample/sample_like_repository.dart';
 import 'package:monoon/data/sample/sample_neighbor_repository.dart';
 import 'package:monoon/data/sample/sample_neighborhood_repository.dart';
 import 'package:monoon/data/sample/sample_notification_repository.dart';
+import 'package:monoon/data/sample/sample_place_repository.dart';
 import 'package:monoon/data/sample/sample_seen_repository.dart';
 import 'package:monoon/domain/repositories/comment_repository.dart';
 import 'package:monoon/domain/repositories/like_repository.dart';
@@ -12,6 +13,7 @@ import 'package:monoon/domain/repositories/neighbor_repository.dart';
 import 'package:monoon/domain/repositories/neighborhood_repository.dart';
 import 'package:monoon/domain/repositories/notification_repository.dart';
 import 'package:monoon/domain/repositories/place_locator.dart';
+import 'package:monoon/domain/repositories/place_repository.dart';
 import 'package:monoon/domain/repositories/seen_repository.dart';
 import 'package:monoon/features/location/providers/location_providers.dart';
 import 'package:monoon/features/posting/providers/posting_providers.dart';
@@ -37,6 +39,7 @@ List<Override> fakeOverrides({
   CommentRepository? comments,
   NeighborRepository? neighbors,
   NotificationRepository? notifications,
+  PlaceRepository? places,
 }) {
   final neighborhoodRepository = neighborhood ?? SampleNeighborhoodRepository();
   final placeLocator = locator ?? FakeLocator();
@@ -64,6 +67,7 @@ List<Override> fakeOverrides({
       neighbors: neighbors ?? SampleNeighborRepository(seed: false),
       // 테스트가 예시 알림에 기대지 않도록 빈 채로 시작한다.
       notifications: notifications ?? SampleNotificationRepository(seed: false),
+      places: places ?? const SamplePlaceRepository(),
     ),
   ];
 }

@@ -30,6 +30,19 @@ void main() {
       }
     });
 
+    test('내 칸의 영상에 붙은 장소도 내 칸에 있는 것으로 표시된다', () {
+      final center = sampleNeighborhoodAt(place).cells[HexOffset.center]!;
+      final tagged = [
+        for (final post in center.posts)
+          if (post.place != null) post.place!,
+      ];
+
+      expect(tagged, isNotEmpty);
+      for (final tag in tagged) {
+        expect(tag.cellId, '8830e1d8c9fffff');
+      }
+    });
+
     test('둘레의 칸과 영상은 예시 그대로다', () {
       final neighborhood = sampleNeighborhoodAt(place);
 

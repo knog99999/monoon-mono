@@ -5,6 +5,7 @@ import 'package:monoon/data/sample/sample_neighborhood.dart';
 import 'package:monoon/domain/entities/hex_offset.dart';
 import 'package:monoon/domain/entities/map_cell.dart';
 import 'package:monoon/domain/entities/my_place.dart';
+import 'package:monoon/domain/entities/place_tag.dart';
 import 'package:monoon/domain/entities/video_post.dart';
 import 'package:monoon/domain/repositories/neighborhood_repository.dart';
 
@@ -74,6 +75,7 @@ class SampleNeighborhoodRepository implements NeighborhoodRepository {
     required String filePath,
     required Duration length,
     required String caption,
+    PlaceTag? tag,
     DateTime? now,
   }) async {
     final video = VideoPost(
@@ -87,6 +89,7 @@ class SampleNeighborhoodRepository implements NeighborhoodRepository {
       areaName: place.areaName,
       length: length,
       filePath: filePath,
+      place: tag,
     );
     _mine.insert(0, video);
     _changes.add(null);
@@ -112,6 +115,7 @@ class SampleNeighborhoodRepository implements NeighborhoodRepository {
       areaName: video.areaName,
       length: video.length,
       filePath: video.filePath,
+      place: video.place,
     );
     _changes.add(null);
   }

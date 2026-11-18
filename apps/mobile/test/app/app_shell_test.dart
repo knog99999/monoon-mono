@@ -218,6 +218,25 @@ void main() {
       );
     });
 
+    testWidgets('장소를 붙여 올리면 영상 화면의 설명 아래에 장소가 보인다', (tester) async {
+      await _pumpApp(tester);
+
+      await _record(tester);
+      await tester.tap(find.text('장소 추가'));
+      await _settle(tester);
+      await tester.tap(find.text('골목 빵집'));
+      await _settle(tester);
+      await tester.tap(find.text('올리기'));
+      await _settle(tester);
+
+      await tester.tap(find.text('성수역 · 내 칸'));
+      await _settle(tester);
+      await tester.pump();
+
+      expect(find.text('나님'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('장소 골목 빵집')), findsOneWidget);
+    });
+
     testWidgets('다른 탭에서 올려도 지도로 돌아온다', (tester) async {
       await _pumpApp(tester);
       await tester.tap(find.bySemanticsLabel('나'));

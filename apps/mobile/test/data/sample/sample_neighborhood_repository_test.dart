@@ -3,6 +3,7 @@ import 'package:monoon/data/sample/sample_neighborhood_repository.dart';
 import 'package:monoon/domain/entities/hex_offset.dart';
 import 'package:monoon/domain/entities/map_cell.dart';
 import 'package:monoon/domain/entities/my_place.dart';
+import 'package:monoon/domain/entities/place_tag.dart';
 
 import '../../support/test_app.dart';
 
@@ -289,6 +290,45 @@ void main() {
 
       expect(cell.posts.first, video);
       expect(cell.videoCount, 87);
+    });
+  });
+
+  group('장소 태그', () {
+    const tag = PlaceTag(
+      id: 'semas-1',
+      name: '골목 빵집',
+      category: '빵/도넛',
+      cellId: 'center',
+    );
+
+    test('붙인 장소는 올린 영상에 남고, 좋아요를 받아도 그대로다', () async {
+      final repository = _repository();
+      final video = await repository.postVideo(
+        place: _seongsu,
+        filePath: '/a.mp4',
+        length: const Duration(seconds: 3),
+        caption: '빵 나왔어요',
+        tag: tag,
+      );
+      expect(video.place, tag);
+
+      repository.receiveLike(video.id);
+
+      final mine = await repository.recentBy(myAuthorId);
+      expect(mine.single.likes, 1);
+      expect(mine.single.place, tag);
+    });
+
+    test('장소 없이 올리면 장소가 없다', () async {
+      final repository = _repository();
+      final video = await repository.postVideo(
+        place: _seongsu,
+        filePath: '/a.mp4',
+        length: const Duration(seconds: 3),
+        caption: '그냥 영상',
+      );
+
+      expect(video.place, isNull);
     });
   });
 }
