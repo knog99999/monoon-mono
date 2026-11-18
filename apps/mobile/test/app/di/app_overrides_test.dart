@@ -6,6 +6,7 @@ import 'package:monoon/data/device/device_place_locator.dart';
 import 'package:monoon/domain/entities/my_likes.dart';
 import 'package:monoon/features/location/providers/location_providers.dart';
 import 'package:monoon/features/map/providers/map_providers.dart';
+import 'package:monoon/features/notifications/providers/notification_providers.dart';
 import 'package:monoon/features/posting/providers/posting_providers.dart';
 import 'package:monoon/features/social/providers/social_providers.dart';
 import 'package:monoon/features/viewing/providers/viewing_providers.dart';
@@ -35,6 +36,9 @@ final _declared = <ProviderListenable<Object?>>[
   openPersonProvider,
   socialWatchNeighborsProvider,
   watchNeighborFeedProvider,
+  watchNotificationsProvider,
+  watchUnreadNotificationCountProvider,
+  markNotificationsReadProvider,
   postVideoProvider,
 ];
 

@@ -36,6 +36,7 @@ class VideoViewerPage extends StatefulWidget {
     this.now,
     this.title,
     this.subtitle,
+    this.showCommentsOnOpen = false,
   });
 
   /// 위쪽에 보여줄 제목. 주지 않으면 칸 이름이다.
@@ -60,6 +61,9 @@ class VideoViewerPage extends StatefulWidget {
   /// 올린 시간을 계산할 기준 시각. 테스트에서 결과를 고정할 때 쓴다.
   final DateTime? now;
 
+  /// 참이면 처음 보여주는 영상의 댓글 창을 열어 둔다. 댓글 알림에서 들어올 때 쓴다.
+  final bool showCommentsOnOpen;
+
   @override
   State<VideoViewerPage> createState() => _VideoViewerPageState();
 }
@@ -71,6 +75,9 @@ class _VideoViewerPageState extends State<VideoViewerPage> {
 
   /// 지금 보고 있는 사람의 위치. 넘기는 도중에는 화면을 더 많이 차지한 쪽이다.
   late int _current = widget.initialIndex;
+
+  /// 아직 열지 않은, 처음에 열어 둘 댓글 창. 한 번 열면 다른 사람으로 넘겼다 돌아와도 다시 열지 않는다.
+  late bool _commentsPending = widget.showCommentsOnOpen;
 
   @override
   void dispose() {
@@ -105,6 +112,9 @@ class _VideoViewerPageState extends State<VideoViewerPage> {
                   // 넘기는 도중에는 두 사람의 화면이 함께 보인다.
                   // 지금 보고 있는 쪽만 재생해서, 다음 사람의 영상이 미리 흘러가지 않게 한다.
                   active: index == _current,
+                  openCommentsOnStart:
+                      _commentsPending && index == widget.initialIndex,
+                  onCommentsOpened: () => _commentsPending = false,
                 );
               },
             ),
@@ -196,11 +206,19 @@ class _StoryPage extends ConsumerStatefulWidget {
     required this.cellId,
     required this.now,
     required this.active,
+    this.openCommentsOnStart = false,
+    this.onCommentsOpened,
   });
 
   final Story story;
   final String cellId;
   final DateTime now;
+
+  /// 참이면 처음 보여주는 영상의 댓글 창을 바로 연다.
+  final bool openCommentsOnStart;
+
+  /// [openCommentsOnStart]로 댓글 창을 열었을 때 부른다.
+  final VoidCallback? onCommentsOpened;
 
   /// 지금 보고 있는 화면인지. 그럴 때만 영상을 재생한다.
   final bool active;
@@ -259,7 +277,17 @@ class _StoryPageState extends ConsumerState<_StoryPage>
   @override
   void initState() {
     super.initState();
+    final openComments = widget.active && widget.openCommentsOnStart;
+    // 댓글 창은 화면이 그려진 뒤에 열린다. 그 전에 영상이 흘러가지 않게 처음부터 멈춰 둔다.
+    if (openComments) _held = true;
     if (widget.active) _play();
+    if (openComments) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        widget.onCommentsOpened?.call();
+        unawaited(_openComments());
+      });
+    }
   }
 
   @override

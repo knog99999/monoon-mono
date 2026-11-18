@@ -40,7 +40,13 @@ class SampleNeighborhoodRepository implements NeighborhoodRepository {
   final List<VideoPost> _mine = [];
 
   final _changes = StreamController<void>.broadcast(sync: true);
+  final _posted = StreamController<VideoPost>.broadcast();
   int _nextLocalId = 0;
+
+  /// 내가 올린 영상. 올릴 때마다 하나씩 낸다.
+  ///
+  /// 서버를 붙이기 전에 예시 사용자의 반응을 흉내 낼 때 쓴다([SampleReactions](sample_reactions.dart)).
+  Stream<VideoPost> get posted => _posted.stream;
 
   @override
   Stream<Neighborhood> watchAround(MyPlace place) {
@@ -84,7 +90,30 @@ class SampleNeighborhoodRepository implements NeighborhoodRepository {
     );
     _mine.insert(0, video);
     _changes.add(null);
+    _posted.add(video);
     return video;
+  }
+
+  /// 다른 사람이 내 영상 [videoId]에 누른 좋아요를 하나 더한다.
+  ///
+  /// 서버를 붙이기 전에 예시 사용자의 반응을 흉내 낼 때 쓴다. 내 영상이 아니면 아무것도 하지 않는다.
+  void receiveLike(String videoId) {
+    final index = _mine.indexWhere((video) => video.id == videoId);
+    if (index < 0) return;
+    final video = _mine[index];
+    _mine[index] = VideoPost(
+      id: video.id,
+      authorId: video.authorId,
+      author: video.author,
+      caption: video.caption,
+      postedAt: video.postedAt,
+      likes: video.likes + 1,
+      cellId: video.cellId,
+      areaName: video.areaName,
+      length: video.length,
+      filePath: video.filePath,
+    );
+    _changes.add(null);
   }
 
   /// 받아 온 동네에 내가 올린 영상을 더한다.

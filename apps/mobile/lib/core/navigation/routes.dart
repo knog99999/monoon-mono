@@ -22,10 +22,18 @@ abstract final class Routes {
   static const personChild = 'people/:authorId';
 
   /// [authorId]의 영상 경로. [videoId]가 있으면 그 영상부터 보여준다.
-  static String person(String authorId, {String? videoId}) {
+  ///
+  /// [showComments]가 참이면 처음 보여주는 영상의 댓글 창을 열어 둔다.
+  static String person(
+    String authorId, {
+    String? videoId,
+    bool showComments = false,
+  }) {
     final path = '/people/${Uri.encodeComponent(authorId)}';
-    return videoId == null
-        ? path
-        : '$path?video=${Uri.encodeQueryComponent(videoId)}';
+    final query = [
+      if (videoId != null) 'video=${Uri.encodeQueryComponent(videoId)}',
+      if (showComments) 'comments=1',
+    ];
+    return query.isEmpty ? path : '$path?${query.join('&')}';
   }
 }

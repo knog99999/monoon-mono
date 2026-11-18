@@ -32,7 +32,11 @@ class MonoonTabBar extends StatefulWidget {
     required this.current,
     required this.onSelected,
     required this.onShutter,
+    this.badges = const {},
   });
+
+  /// 새 소식이 있어 아이콘에 점을 찍을 탭. 지금은 읽지 않은 알림이 있을 때 알림 탭에 쓴다.
+  final Set<MonoonTab> badges;
 
   /// 바의 높이.
   static const double barHeight = 64;
@@ -312,13 +316,14 @@ class _MonoonTabBarState extends State<MonoonTabBar>
     Widget item(MonoonTab tab) {
       final selected = tab == widget.current;
       final color = selected ? scheme.onSurface : scheme.onSurfaceVariant;
+      final badged = widget.badges.contains(tab);
       return Expanded(
         // 하위 요소의 접근성 정보를 빼고 이름을 하나로 읽히게 하므로,
         // 화면 낭독이 실행할 탭 동작을 여기에 직접 연결해야 한다.
         child: Semantics(
           selected: selected,
           button: true,
-          label: tab.label,
+          label: badged ? '${tab.label}, 새 소식 있음' : tab.label,
           excludeSemantics: true,
           onTap: () => widget.onSelected(tab),
           // 외장 키보드로 포커스를 옮기고 Enter나 Space로 고를 수 있게 한다.
@@ -349,7 +354,10 @@ class _MonoonTabBarState extends State<MonoonTabBar>
                   if (tab == MonoonTab.me)
                     const MonoonAvatar(size: 26)
                   else
-                    MonoonIcon(tab.icon, color: color, size: 24),
+                    _Dotted(
+                      dotted: badged,
+                      child: MonoonIcon(tab.icon, color: color, size: 24),
+                    ),
                   const SizedBox(height: 2),
                   Text(tab.label, style: TextStyle(color: color, fontSize: 11)),
                 ],
@@ -589,6 +597,39 @@ class _ShutterButtonState extends State<ShutterButton> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 아이콘의 오른쪽 위에 강조 색 점을 찍는다. [dotted]가 거짓이면 아이콘만 그린다.
+class _Dotted extends StatelessWidget {
+  const _Dotted({required this.dotted, required this.child});
+
+  final bool dotted;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!dotted) return child;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        child,
+        Positioned(
+          right: -2,
+          top: -1,
+          child: Container(
+            key: const Key('tab-badge'),
+            width: 9,
+            height: 9,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: MonoonColors.of(context).accent,
+              border: Border.all(color: Colors.white, width: 1.5),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
