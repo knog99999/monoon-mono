@@ -12,6 +12,7 @@
 
 - 새 파일은 레이어 폴더(`app`, `features`, `domain`, `data`, `core`, `designsystem`) 안에 둔다. `lib/` 바로 아래에는 `main.dart`만 둔다.
 - 화면(`features`)에서 서버나 기기 SDK를 직접 부르지 않는다. `domain`의 계약을 거친다.
+  - 예외는 위젯을 돌려주는 기기 장치(카메라, 영상 재생, 지도 배경)다. 그 기능의 장치 폴더(`recorder/`, `playback/`, `backdrop/`)에 두고, SDK 준비도 거기서 맡는다. 앱을 시작할 때 `app/di`가 준비를 부르고, 화면은 provider로 받은 장치만 쓴다. 자세한 것은 [`docs/architecture/mobile.md`](../../docs/architecture/mobile.md)의 "기기 기능"에 있다.
 - 기능끼리 서로 import하지 않는다.
 - `domain`에는 Flutter, Riverpod, 서버 SDK를 넣지 않는다.
 - `lib/` 안의 import는 `package:monoon/...`으로 쓴다.

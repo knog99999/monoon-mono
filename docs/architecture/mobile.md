@@ -118,7 +118,7 @@ app ──▶ features ──▶ domain ◀── data
 | 위치, 주소 변환 (`geolocator`, `geocoding`) | `data` |
 | Riverpod | `app`, `features` |
 | go_router | `app`, `features` |
-| 카메라, 영상 재생, 네이버 지도 (`camera`, `video_player`, 지도 SDK) | `features` |
+| 카메라, 영상 재생, 네이버 지도 (`camera`, `video_player`, 지도 SDK) | `features`의 장치 폴더(`recorder/`, `playback/`, `backdrop/`) |
 | Flutter 위젯 | `app`, `features`, `designsystem`, `core` |
 
 ### 레이어 사이에서 겹치는 것을 두는 자리
@@ -203,6 +203,11 @@ loadCellStoriesProvider.overrideWith(
 
 위젯을 돌려주는 장치는 `domain`에 둘 수 없다. `domain`은 Flutter를 모르기 때문이다.
 그래서 지금의 `VideoRecorder`와 `VideoPlayback`은 각각 `features/posting`, `features/viewing` 안에 남고, 테스트에서 바꿔 끼울 수 있게 provider로 받는다.
+
+위젯을 돌려주는 장치는 다음을 지킨다.
+
+- 기기 SDK는 그 기능의 장치 폴더에서만 부른다. 찍기는 `posting/recorder/`, 영상 재생은 `viewing/playback/`, 지도 배경은 `map/backdrop/`이다. 화면(`screens/`)과 위젯(`widgets/`)은 SDK를 부르지 않고 provider로 받은 장치만 쓴다.
+- SDK를 앱 시작 때 준비해야 하면(예: 네이버 지도의 인증) 준비하는 코드도 장치 폴더에 두고, `main.dart`가 `app/di`의 `prepareDevices()`로 부른다. 준비 결과(지도를 쓸 수 있는지)는 장치가 들고, 화면은 모른다.
 
 영상이 어디 있는지는 `VideoPost`가 문자열로만 알려 준다. 내가 이 기기에서 찍은 영상은 파일 경로(`filePath`), 다른 사람의 영상은 주소(`videoUrl`)다. 주소는 `http`/`https`이고, 예시 영상은 `asset:assets/sample_videos/<파일>` 꼴로 앱에 넣은 파일을 가리킨다. 어떤 방법으로 열지는 재생 장치(`VideoPlayerPlayback`)가 주소의 앞부분을 보고 정한다.
 
