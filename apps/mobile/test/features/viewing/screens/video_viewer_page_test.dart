@@ -878,6 +878,77 @@ void main() {
       await closeComments(tester);
       expect(player.paused, isFalse);
     });
+
+    testWidgets('영상을 준비하는 동안 댓글 창을 열면, 준비가 끝나도 닫을 때까지 재생하지 않는다', (
+      tester,
+    ) async {
+      final playbacks = FakePlaybacks()..gate = Completer<void>();
+      final withFile = testVideo('파일 영상', author: '파', filePath: '/fake/a.mp4');
+      await pumpScreen(
+        tester,
+        VideoViewerPage(
+          cellId: testCellId,
+          cellName: '서울숲',
+          videoCount: 1,
+          stories: [
+            Story(videos: [withFile], entryIndex: 0),
+          ],
+          now: testNow,
+        ),
+        playbackFactory: playbacks.call,
+      );
+      final player = playbacks.created.single;
+
+      await openComments(tester);
+      playbacks.gate!.complete();
+      await tester.pump();
+      await tester.pump();
+
+      // 준비는 끝났지만 창이 떠 있으니 재생을 시작하지 않는다.
+      expect(player.prepared, isTrue);
+      expect(player.played, 0);
+
+      // 닫으면 처음부터 재생한다.
+      await closeComments(tester);
+      await tester.pump();
+      expect(player.played, 1);
+      expect(player.paused, isFalse);
+    });
+
+    testWidgets('다음 영상을 준비하는 동안 댓글 창을 열었다 닫아도, 이전 영상의 길이로 시계를 돌리지 않는다', (
+      tester,
+    ) async {
+      final playbacks = FakePlaybacks();
+      final first = testVideo('색 배경 영상', author: '파');
+      final second = testVideo('파일 영상', author: '파', filePath: '/fake/b.mp4');
+      await pumpScreen(
+        tester,
+        VideoViewerPage(
+          cellId: testCellId,
+          cellName: '서울숲',
+          videoCount: 3,
+          stories: [
+            Story(videos: [first, second], entryIndex: 0),
+            Story(videos: [testVideo('다음 사람 영상', author: '다')], entryIndex: 0),
+          ],
+          now: testNow,
+        ),
+        playbackFactory: playbacks.call,
+      );
+
+      // 첫 영상이 끝나면 파일이 있는 두 번째 영상을 준비하기 시작한다.
+      playbacks.gate = Completer<void>();
+      await _watchToEnd(tester);
+      expect(find.text('파일 영상'), findsOneWidget);
+
+      await openComments(tester);
+      await closeComments(tester);
+
+      // 아직 준비 중이니, 이전 영상의 길이(5초)가 지나도 넘어가지 않는다.
+      await tester.pump(const Duration(seconds: 6));
+      expect(find.text('파일 영상'), findsOneWidget);
+      expect(find.text('다음 사람 영상'), findsNothing);
+    });
   });
 
   group('이웃', () {

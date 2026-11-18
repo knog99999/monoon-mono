@@ -246,6 +246,12 @@ class _StoryPageState extends ConsumerState<_StoryPage>
   /// 댓글 창이나 묻는 창이 영상을 가리고 있는지. 가리는 동안에는 영상과 시계가 멈춰 있다.
   bool _held = false;
 
+  /// 지금 영상의 길이를 알아 시계를 돌릴 수 있는지. 영상을 준비하는 동안에는 거짓이다.
+  bool _clockReady = false;
+
+  /// 창이 떠 있는 동안 영상 준비가 끝나, 창을 닫으면 처음부터 재생해야 하는지.
+  bool _startOnRelease = false;
+
   List<VideoPost> get _videos => widget.story.videos;
   VideoPost get _video => _videos[_index];
   bool get _hasMany => _videos.length > 1;
@@ -293,14 +299,13 @@ class _StoryPageState extends ConsumerState<_StoryPage>
     // 같은 영상을 다시 재생할 때는 준비된 재생 장치를 그대로 쓴다.
     final player = _player;
     if (player != null && _playerReady && _playerVideoId == video.id) {
-      unawaited(player.playFromStart());
-      _startClock(_playerLength);
+      _startClock(_playerLength, startPlayer: true);
       return;
     }
 
     _releasePlayer();
-    // 영상이 준비될 때까지 진행 막대를 비워 둔다.
-    _playback.reset();
+    // 영상이 준비될 때까지 진행 막대를 비워 두고, 시계도 돌리지 않는다.
+    _resetClock();
     unawaited(_prepare(video, filePath, request));
   }
 
@@ -334,22 +339,32 @@ class _StoryPageState extends ConsumerState<_StoryPage>
       _playerReady = true;
       _playerLength = playerLength;
     });
-    unawaited(player.playFromStart());
-    _startClock(_playerLength);
+    _startClock(_playerLength, startPlayer: true);
   }
 
-  /// 재생 위치를 재는 시계를 처음부터 돌린다.
-  void _startClock(Duration length) {
+  /// 재생 위치를 재는 시계를 처음부터 돌린다. [startPlayer]면 재생 장치도 처음부터 재생한다.
+  void _startClock(Duration length, {bool startPlayer = false}) {
     // 재생이 시작된 영상은 본 것으로 친다. 넘기다가 일부만 보인 영상은 재생되지 않으므로 치지 않는다.
     ref.read(markSeenProvider)(_video);
     _playback.duration = length;
+    _clockReady = true;
     // 창을 연 사이에 영상 준비가 끝났으면, 창을 닫을 때까지 처음 장면에서 기다린다.
+    // 재생 장치는 아예 시작하지 않는다. 시작한 뒤에 멈추면, 처음 장면으로 옮기기를
+    // 기다리던 재생이 멈춘 뒤에 시작될 수 있다.
     if (_held) {
       _playback.value = 0;
-      unawaited(_player?.pause());
+      _startOnRelease = startPlayer;
       return;
     }
+    if (startPlayer) unawaited(_player?.playFromStart());
     _playback.forward(from: 0);
+  }
+
+  /// 시계를 비우고, 다음 영상의 길이를 알 때까지 돌리지 않는다.
+  void _resetClock() {
+    _clockReady = false;
+    _startOnRelease = false;
+    _playback.reset();
   }
 
   /// [show]로 띄운 창이 떠 있는 동안 영상과 시계를 멈추고, 닫히면 멈춘 곳부터 이어서 재생한다.
@@ -363,13 +378,22 @@ class _StoryPageState extends ConsumerState<_StoryPage>
       return await show();
     } finally {
       _held = false;
-      if (mounted &&
-          widget.active &&
-          _playback.duration != null &&
-          _playback.value < 1) {
-        _playback.forward();
-        unawaited(_player?.resume());
-      }
+      _release();
+    }
+  }
+
+  /// 창이 닫히면 멈춘 곳부터, 창이 떠 있는 동안 준비가 끝난 영상은 처음부터 재생한다.
+  void _release() {
+    if (!mounted || !widget.active) return;
+    // 아직 준비 중인 영상은 준비가 끝날 때 시작하므로 여기서는 그대로 둔다.
+    if (!_clockReady) return;
+    if (_startOnRelease) {
+      _startOnRelease = false;
+      unawaited(_player?.playFromStart());
+      _playback.forward(from: 0);
+    } else if (_playback.value < 1) {
+      _playback.forward();
+      unawaited(_player?.resume());
     }
   }
 
@@ -383,7 +407,7 @@ class _StoryPageState extends ConsumerState<_StoryPage>
   void _stop() {
     _request++;
     _releasePlayer();
-    _playback.reset();
+    _resetClock();
   }
 
   /// 쓰던 재생 장치를 끈다. 준비하는 도중이어도 끈다.
