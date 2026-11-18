@@ -27,13 +27,14 @@ Future<void> _pumpMap(WidgetTester tester, {bool reduceMotion = false}) async {
 }
 
 void main() {
-  final layout = HexLayout(_screen, topInset: mapTopBarInset);
+  final layout = HexLayout(_screen);
 
-  testWidgets('동네 이름과, 이름이 잘리지 않는 일곱 칸의 이름과 영상 개수를 보여준다', (tester) async {
+  testWidgets('이름이 잘리지 않는 일곱 칸의 이름과 영상 개수를 보여준다', (tester) async {
     await _pumpMap(tester);
 
-    expect(find.text('성수2가'), findsOneWidget);
-    expect(find.text('최근 24시간'), findsOneWidget);
+    // 위쪽 바는 없다. 동 이름과 "최근 24시간"은 지도 위에 띄우지 않는다.
+    expect(find.text('성수2가'), findsNothing);
+    expect(find.text('최근 24시간'), findsNothing);
 
     expect(find.text('성수역 · 내 칸'), findsOneWidget);
     expect(find.text('영상 86'), findsOneWidget);
@@ -240,13 +241,8 @@ void main() {
     expect(chips, findsWidgets);
 
     // 떠오르는 글을 눌러도 그 글이 아니라, 그 글이 있는 칸의 영상이 처음부터 열린다.
-    // 위쪽 바에 가려지거나 화면 밖에 있는 글은 누를 수 없으니 화면 안의 글을 고른다.
-    final area = Rect.fromLTRB(
-      0,
-      mapTopBarInset,
-      _screen.width,
-      _screen.height,
-    );
+    // 화면 밖에 있는 글은 누를 수 없으니 화면 안의 글을 고른다.
+    final area = Offset.zero & _screen;
     final chipCenter = [
       for (final element in chips.evaluate())
         tester.getCenter(find.byElementPredicate((e) => e == element)),

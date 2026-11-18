@@ -3,8 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/domain/entities/hex_offset.dart';
-import 'package:monoon/features/map/screens/map_page.dart';
 import 'package:monoon/features/map/widgets/hex_geometry.dart';
+
+/// 위쪽에 바가 있는 화면에서 칸을 놓기 시작하는 높이.
+const double _topInset = 60;
 
 /// 세로 폰 화면에서 지도가 차지하는 크기들. 마지막은 화면이 짧은 폰이다.
 const _phones = [
@@ -18,7 +20,7 @@ const _phones = [
 const _shortPhone = Size(375, 587);
 
 void main() {
-  final layout = HexLayout(const Size(390, 700), topInset: mapTopBarInset);
+  final layout = HexLayout(const Size(390, 700), topInset: _topInset);
 
   group('칸의 자리', () {
     test('맞닿은 여섯 칸은 가운데 칸에서 같은 거리에 있다', () {
@@ -59,16 +61,13 @@ void main() {
   group('화면을 칸으로 채우기', () {
     test('세로 폰 화면에는 열세 칸이 보인다', () {
       for (final screen in _phones.where((s) => s != _shortPhone)) {
-        final visible = HexLayout(
-          screen,
-          topInset: mapTopBarInset,
-        ).visibleOffsets();
+        final visible = HexLayout(screen, topInset: _topInset).visibleOffsets();
         expect(visible, hasLength(13), reason: '$screen');
       }
     });
 
     test('화면이 짧은 폰에서는 칸이 조금 작아져 양옆에 바깥 칸이 가늘게 더 보인다', () {
-      final short = HexLayout(_shortPhone, topInset: mapTopBarInset);
+      final short = HexLayout(_shortPhone, topInset: _topInset);
       final visible = short.visibleOffsets();
       final screen = Offset.zero & _shortPhone;
 
@@ -101,7 +100,7 @@ void main() {
 
     test('화면의 모든 곳이 어느 칸엔가 속한다', () {
       for (final screen in _phones) {
-        final phone = HexLayout(screen, topInset: mapTopBarInset);
+        final phone = HexLayout(screen, topInset: _topInset);
         for (var x = 1.0; x < screen.width; x += 7) {
           for (var y = 1.0; y < screen.height; y += 7) {
             expect(
@@ -130,12 +129,12 @@ void main() {
     test('바에 가려지지 않는 영역만 있을 때와 칸의 크기와 자리가 같다', () {
       final behindBar = HexLayout(
         screen,
-        topInset: mapTopBarInset,
+        topInset: _topInset,
         bottomInset: barInset,
       );
       final withoutBar = HexLayout(
         Size(screen.width, screen.height - barInset),
-        topInset: mapTopBarInset,
+        topInset: _topInset,
       );
 
       expect(behindBar.radius, withoutBar.radius);
@@ -151,20 +150,20 @@ void main() {
     test('내 칸은 위쪽 바와 아래쪽 바 사이의 가운데에 온다', () {
       final layout = HexLayout(
         screen,
-        topInset: mapTopBarInset,
+        topInset: _topInset,
         bottomInset: barInset,
       );
 
       expect(
         layout.center.dy,
-        closeTo((mapTopBarInset + screen.height - barInset) / 2, 0.001),
+        closeTo((_topInset + screen.height - barInset) / 2, 0.001),
       );
     });
 
     test('칸 이름은 바 뒤에 놓지 않는다', () {
       final layout = HexLayout(
         screen,
-        topInset: mapTopBarInset,
+        topInset: _topInset,
         bottomInset: barInset,
       );
 
@@ -186,12 +185,12 @@ void main() {
     test('바 뒤로도 칸이 이어져서 더 많은 칸이 화면에 걸친다', () {
       final behindBar = HexLayout(
         screen,
-        topInset: mapTopBarInset,
+        topInset: _topInset,
         bottomInset: barInset,
       );
       final withoutBar = HexLayout(
         Size(screen.width, screen.height - barInset),
-        topInset: mapTopBarInset,
+        topInset: _topInset,
       );
 
       expect(

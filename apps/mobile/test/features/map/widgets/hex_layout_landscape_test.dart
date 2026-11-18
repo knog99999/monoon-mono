@@ -1,8 +1,10 @@
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/domain/entities/hex_offset.dart';
-import 'package:monoon/features/map/screens/map_page.dart';
 import 'package:monoon/features/map/widgets/hex_geometry.dart';
+
+/// 위쪽에 바가 있는 화면에서 칸을 놓기 시작하는 높이.
+const double _topInset = 60;
 
 /// 가운데 칸과 그 위아래 네 칸. 어떤 화면에서도 온전히 보여야 하는 칸이다.
 const _inner = [
@@ -51,17 +53,17 @@ void main() {
       Size(750, 300),
       Size(844, 330),
     ]) {
-      _expectInnerCellsInside(screen, topInset: mapTopBarInset);
+      _expectInnerCellsInside(screen, topInset: _topInset);
     }
   });
 
   test('세로로 긴 화면에서는 가로 제한이 걸려 칸 너비가 화면 너비의 절반이다', () {
-    final layout = HexLayout(const Size(390, 700), topInset: mapTopBarInset);
+    final layout = HexLayout(const Size(390, 700), topInset: _topInset);
     expect(layout.cellWidth, closeTo(195, 0.001));
   });
 
   test('가로로 넓은 화면에서는 세로 제한이 걸려 세 줄의 높이가 쓸 수 있는 높이와 같다', () {
-    final layout = HexLayout(const Size(750, 300), topInset: mapTopBarInset);
-    expect(layout.radius * 5, closeTo(300 - mapTopBarInset, 0.001));
+    final layout = HexLayout(const Size(750, 300), topInset: _topInset);
+    expect(layout.radius * 5, closeTo(300 - _topInset, 0.001));
   });
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/app/app.dart';
@@ -9,11 +10,13 @@ import 'package:monoon/core/navigation/routes.dart';
 import 'package:monoon/data/sample/sample_neighborhood.dart';
 import 'package:monoon/data/sample/sample_notification_repository.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
+import 'package:monoon/designsystem/widgets/monoon_wordmark.dart';
 import 'package:monoon/designsystem/widgets/glass_surface.dart';
 import 'package:monoon/domain/entities/my_place.dart';
 import 'package:monoon/domain/entities/app_notification.dart';
 import 'package:monoon/domain/failures/locate_failure.dart';
 import 'package:monoon/features/map/screens/map_page.dart';
+import 'package:monoon/features/map/screens/map_tab.dart';
 import 'package:monoon/features/notifications/screens/notifications_tab.dart';
 import 'package:monoon/features/social/screens/neighbors_tab.dart';
 import 'package:monoon/features/viewing/screens/cell_screen.dart';
@@ -352,6 +355,20 @@ void main() {
     });
   });
 
+  testWidgets('지도 탭은 왼쪽 위에 워드마크를 두고, 지도와 칸은 그 아래부터 채운다', (tester) async {
+    await _pumpApp(tester);
+
+    final wordmark = tester.getRect(find.byType(MonoonWordmark));
+    final header = tester.getRect(find.byType(MapHeader));
+    final map = tester.getRect(find.byType(MapPage));
+
+    expect(wordmark.left, lessThan(header.width / 4));
+    expect(header.contains(wordmark.center), isTrue);
+    expect(map.top, closeTo(header.bottom, 0.5));
+    // 동 이름과 "최근 24시간"을 띄우던 바는 없다.
+    expect(find.text('최근 24시간'), findsNothing);
+  });
+
   group('떠 있는 하단 바', () {
     testWidgets('지도는 바 뒤까지 이어진다', (tester) async {
       await _pumpApp(tester);
@@ -405,10 +422,12 @@ void main() {
       await _pumpApp(tester, locator: locator);
 
       // 위치를 확인하는 동안에는 어떤 화면도 보이지 않는다.
-      expect(find.text('내가 있는 칸을 찾고 있어요'), findsOneWidget);
+      expect(find.byType(MonoonWordmark), findsOneWidget);
       expect(find.byType(CellScreen), findsNothing);
 
       locator.gate!.complete();
+      // 확인 화면의 워드마크(SVG)를 불러오는 차례가 하나 더 있다.
+      await tester.pump();
       await _settle(tester);
 
       expect(find.byType(CellScreen), findsOneWidget);
@@ -476,16 +495,64 @@ void main() {
     });
   });
 
+  group('상태바', () {
+    /// 지금 상태바에 쓰인 아이콘의 밝기.
+    Brightness? statusBarIcons() =>
+        SystemChrome.latestStyle?.statusBarIconBrightness;
+
+    testWidgets('앱을 여는 화면과 지도에서는 흰 바탕 위라 검은 아이콘을 쓴다', (tester) async {
+      final locator = FakeLocator()..gate = Completer<void>();
+      await _pumpApp(tester, locator: locator);
+      expect(find.byType(MonoonWordmark), findsOneWidget);
+      expect(statusBarIcons(), Brightness.dark);
+
+      locator.gate!.complete();
+      // 확인 화면의 워드마크(SVG)를 불러오는 차례가 하나 더 있다.
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(MapPage), findsOneWidget);
+      expect(statusBarIcons(), Brightness.dark);
+    });
+
+    testWidgets('영상을 보는 동안에는 흰 아이콘을 쓰고, 닫으면 다시 검은 아이콘으로 돌아온다', (tester) async {
+      await _pumpApp(tester);
+
+      await tester.tap(find.text('성수역 · 내 칸'));
+      await _settle(tester);
+      expect(find.byType(CellScreen), findsOneWidget);
+      expect(statusBarIcons(), Brightness.light);
+
+      await tester.tap(find.byTooltip('지도로 돌아가기'));
+      await _settle(tester);
+      expect(find.byType(MapPage), findsOneWidget);
+      expect(statusBarIcons(), Brightness.dark);
+    });
+    testWidgets('찍는 동안에는 흰 아이콘을 쓰고, 닫으면 다시 검은 아이콘으로 돌아온다', (tester) async {
+      await _pumpApp(tester);
+
+      await tester.tap(find.byType(ShutterButton));
+      await _settle(tester);
+      expect(statusBarIcons(), Brightness.light);
+
+      await tester.tap(find.byTooltip('닫기'));
+      await _settle(tester);
+      expect(statusBarIcons(), Brightness.dark);
+    });
+  });
+
   group('내 위치', () {
     testWidgets('위치를 확인하는 동안에는 지도와 탭을 보여주지 않는다', (tester) async {
       final locator = FakeLocator()..gate = Completer<void>();
       await _pumpApp(tester, locator: locator);
 
-      expect(find.text('내가 있는 칸을 찾고 있어요'), findsOneWidget);
+      expect(find.byType(MonoonWordmark), findsOneWidget);
       expect(find.byType(MapPage), findsNothing);
       expect(find.byType(MonoonTabBar), findsNothing);
 
       locator.gate!.complete();
+      // 확인 화면의 워드마크(SVG)를 불러오는 차례가 하나 더 있어서, 한 프레임 더 지나야 지도가 나온다.
+      await tester.pump();
       await tester.pump();
       await tester.pump();
 
@@ -504,10 +571,10 @@ void main() {
       expect(find.byType(ShutterButton), findsNothing);
     });
 
-    testWidgets('내가 있는 곳의 동 이름과 칸 이름을 지도에 보여준다', (tester) async {
+    testWidgets('내가 있는 칸의 이름을 지도에 보여준다', (tester) async {
       await _pumpApp(tester, locator: FakeLocator(place: _pangyo));
 
-      expect(find.text('삼평동'), findsOneWidget);
+      // 동 이름 바는 없고, 내 칸 이름으로 보여준다.
       expect(find.text('삼평동 · 내 칸'), findsOneWidget);
       expect(find.text('성수역 · 내 칸'), findsNothing);
     });
