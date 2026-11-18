@@ -3,9 +3,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
 import 'package:monoon/domain/entities/video_post.dart';
+import 'package:monoon/features/posting/providers/posting_providers.dart';
 import 'package:monoon/features/posting/recorder/video_recorder.dart';
 
 /// 영상을 찍는 화면. 다 찍으면 [RecordedVideo]를 가지고 닫힌다.
@@ -15,27 +17,23 @@ import 'package:monoon/features/posting/recorder/video_recorder.dart';
 /// - 1초가 되기 전에는 멈출 수 없다.
 ///
 /// 규칙의 정본은 `docs/function-spec/posting.md`다.
-class RecordPage extends StatefulWidget {
-  const RecordPage({
-    super.key,
-    required this.recorderFactory,
-    required this.cellName,
-  });
-
-  final VideoRecorderFactory recorderFactory;
+///
+/// 카메라는 [videoRecorderFactoryProvider]가 정한다.
+class RecordPage extends ConsumerStatefulWidget {
+  const RecordPage({super.key, required this.cellName});
 
   /// 영상이 올라갈 칸의 이름. 찍은 순간의 칸으로 자동으로 정해진다.
   final String cellName;
 
   @override
-  State<RecordPage> createState() => _RecordPageState();
+  ConsumerState<RecordPage> createState() => _RecordPageState();
 }
 
 enum _Phase { loading, ready, recording, saving, problem }
 
-class _RecordPageState extends State<RecordPage>
+class _RecordPageState extends ConsumerState<RecordPage>
     with SingleTickerProviderStateMixin {
-  late final VideoRecorder _recorder = widget.recorderFactory();
+  late final VideoRecorder _recorder = ref.read(videoRecorderFactoryProvider)();
 
   /// 녹화한 시간. 꾸밈이 아니라 영상 길이를 재는 시계라서,
   /// 기기에서 움직임 줄이기를 켜도 길이를 그대로 지킨다.

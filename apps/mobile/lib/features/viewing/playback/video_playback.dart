@@ -31,29 +31,6 @@ abstract class VideoPlayback {
 /// 파일 경로를 받아 그 영상을 재생할 장치를 만든다.
 typedef VideoPlaybackFactory = VideoPlayback Function(String filePath);
 
-/// 영상 화면이 쓸 재생 장치를 정한다.
-///
-/// 두지 않으면 기기의 영상 재생 장치를 쓴다.
-/// 영상 재생 장치가 없는 곳(테스트)에서 바꿔 끼울 때 둔다.
-class VideoPlaybackScope extends InheritedWidget {
-  const VideoPlaybackScope({
-    super.key,
-    required this.factory,
-    required super.child,
-  });
-
-  final VideoPlaybackFactory factory;
-
-  static VideoPlaybackFactory of(BuildContext context) {
-    final scope = context.getInheritedWidgetOfExactType<VideoPlaybackScope>();
-    return scope?.factory ?? FileVideoPlayback.new;
-  }
-
-  @override
-  bool updateShouldNotify(VideoPlaybackScope oldWidget) =>
-      factory != oldWidget.factory;
-}
-
 /// 기기에 저장된 영상 파일을 재생한다.
 class FileVideoPlayback implements VideoPlayback {
   FileVideoPlayback(String filePath)

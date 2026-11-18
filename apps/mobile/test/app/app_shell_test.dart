@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/app/app.dart';
 import 'package:monoon/app/shell/monoon_tab_bar.dart';
@@ -13,8 +14,8 @@ import 'package:monoon/domain/failures/locate_failure.dart';
 import 'package:monoon/features/map/screens/map_page.dart';
 
 import '../support/fake_locator.dart';
+import '../support/fake_overrides.dart';
 import '../support/fake_playback.dart';
-import '../support/fake_recorder.dart';
 
 Color _shutterBorderColor(WidgetTester tester) {
   final container = tester.widget<Container>(
@@ -38,11 +39,9 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 /// 카메라와 영상 재생 장치 없이 앱 전체를 띄운다.
-Widget _app({FakePlaybacks? playbacks, FakeLocator? locator}) => MonoonApp(
-  recorderFactory: FakeRecorder.new,
-  previewBuilder: fakeVideoPreview,
-  playbackFactory: (playbacks ?? FakePlaybacks()).call,
-  placeLocator: locator ?? FakeLocator(),
+Widget _app({FakePlaybacks? playbacks, FakeLocator? locator}) => ProviderScope(
+  overrides: fakeOverrides(playbackFactory: playbacks?.call, locator: locator),
+  child: const MonoonApp(),
 );
 
 /// 앱을 띄우고 내 위치를 확인할 때까지 기다린다.

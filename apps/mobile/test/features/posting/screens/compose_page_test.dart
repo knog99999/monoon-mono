@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/features/posting/recorder/video_recorder.dart';
 import 'package:monoon/features/posting/screens/compose_page.dart';
 
-import '../../../support/fake_recorder.dart';
 import '../../../support/test_app.dart';
 
 const _video = RecordedVideo(
@@ -28,11 +27,8 @@ Future<_Result> _open(WidgetTester tester) async {
             onPressed: () async {
               result.caption = await Navigator.of(context).push<String>(
                 MaterialPageRoute(
-                  builder: (_) => const ComposePage(
-                    video: _video,
-                    cellName: '성수역',
-                    previewBuilder: fakeVideoPreview,
-                  ),
+                  builder: (_) =>
+                      const ComposePage(video: _video, cellName: '성수역'),
                 ),
               );
               result.closed = true;

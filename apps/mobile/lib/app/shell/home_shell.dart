@@ -8,7 +8,6 @@ import 'package:monoon/features/me/screens/me_page.dart';
 import 'package:monoon/features/posting/recorder/video_recorder.dart';
 import 'package:monoon/features/posting/screens/compose_page.dart';
 import 'package:monoon/features/posting/screens/record_page.dart';
-import 'package:monoon/features/posting/widgets/recorded_video_preview.dart';
 
 /// 하단 탭과 가운데 셔터를 가진 앱의 뼈대.
 ///
@@ -19,8 +18,6 @@ class HomeShell extends StatefulWidget {
     required this.accent,
     required this.onAccentChanged,
     required this.store,
-    required this.recorderFactory,
-    this.previewBuilder,
   });
 
   final AccentPreset accent;
@@ -28,12 +25,6 @@ class HomeShell extends StatefulWidget {
 
   /// 지도에 보여줄 동네. 영상을 올리면 여기에 더해진다.
   final NeighborhoodStore store;
-
-  /// 영상을 찍을 장치를 만든다.
-  final VideoRecorderFactory recorderFactory;
-
-  /// 찍은 영상을 미리 보여줄 위젯. 주지 않으면 영상을 반복 재생한다.
-  final RecordedVideoPreviewBuilder? previewBuilder;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -49,8 +40,6 @@ class _HomeShellState extends State<HomeShell> {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final store = widget.store;
-    final recorderFactory = widget.recorderFactory;
-    final previewBuilder = widget.previewBuilder;
 
     while (true) {
       final video = await navigator.push<RecordedVideo>(
@@ -59,10 +48,7 @@ class _HomeShellState extends State<HomeShell> {
           // 찍기 전에 내 칸이 바뀌면 올라갈 칸 이름도 따라 바뀐다.
           builder: (_) => ListenableBuilder(
             listenable: store,
-            builder: (context, _) => RecordPage(
-              recorderFactory: recorderFactory,
-              cellName: store.myCell.name,
-            ),
+            builder: (context, _) => RecordPage(cellName: store.myCell.name),
           ),
         ),
       );
@@ -74,11 +60,7 @@ class _HomeShellState extends State<HomeShell> {
 
       final caption = await navigator.push<String>(
         MaterialPageRoute(
-          builder: (_) => ComposePage(
-            video: video,
-            cellName: cellName,
-            previewBuilder: previewBuilder,
-          ),
+          builder: (_) => ComposePage(video: video, cellName: cellName),
         ),
       );
       if (caption == null) continue;

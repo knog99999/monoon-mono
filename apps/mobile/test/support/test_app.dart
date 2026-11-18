@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
 import 'package:monoon/designsystem/theme/app_theme.dart';
 import 'package:monoon/domain/entities/video_post.dart';
+import 'package:monoon/features/posting/recorder/video_recorder.dart';
 import 'package:monoon/features/viewing/playback/video_playback.dart';
 import 'package:monoon/features/viewing/viewmodels/like_controller.dart';
 import 'package:monoon/features/viewing/viewmodels/seen_videos.dart';
 
-import 'fake_playback.dart';
+import 'fake_overrides.dart';
 
 /// 테스트에서 시각을 고정할 때 쓰는 기준 시각.
 final testNow = DateTime(2026, 11, 17, 18);
@@ -54,6 +56,7 @@ Future<LikeController> pumpScreen(
   LikeController? likes,
   SeenVideos? seen,
   VideoPlaybackFactory? playbackFactory,
+  VideoRecorderFactory? recorderFactory,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -63,9 +66,12 @@ Future<LikeController> pumpScreen(
   addTearDown(controller.dispose);
 
   await tester.pumpWidget(
-    VideoPlaybackScope(
-      // 테스트에는 영상 재생 장치가 없으니 따로 주지 않아도 가짜를 쓴다.
-      factory: playbackFactory ?? FakePlaybacks().call,
+    ProviderScope(
+      // 테스트에는 카메라와 영상 재생 장치가 없으니 따로 주지 않아도 가짜를 쓴다.
+      overrides: fakeOverrides(
+        playbackFactory: playbackFactory,
+        recorderFactory: recorderFactory,
+      ),
       child: SeenScope(
         seen: seen ?? SeenVideos(),
         child: LikeScope(

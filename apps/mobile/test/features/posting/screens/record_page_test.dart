@@ -30,10 +30,7 @@ Future<_Result> _open(
             onPressed: () async {
               result.video = await Navigator.of(context).push<RecordedVideo>(
                 MaterialPageRoute(
-                  builder: (_) => RecordPage(
-                    recorderFactory: () => recorder,
-                    cellName: '성수역',
-                  ),
+                  builder: (_) => const RecordPage(cellName: '성수역'),
                 ),
               );
               result.closed = true;
@@ -44,6 +41,7 @@ Future<_Result> _open(
       ),
     ),
     reduceMotion: reduceMotion,
+    recorderFactory: () => recorder,
   );
   await tester.tap(find.text('열기'));
   await settle(tester);
