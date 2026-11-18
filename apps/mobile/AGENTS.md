@@ -22,6 +22,11 @@
 - 검사가 실패하면 규칙에 맞게 코드를 고친다. 통과시키려고 "알려진 위반" 목록에 새 항목을 더하지 않는다.
 - 규칙 자체를 바꿔야 하면 `docs/architecture/mobile.md`를 먼저 고치고, 검사를 그에 맞춘다.
 
+## 아이콘
+
+- 아이콘은 `MonoonIcon`으로 그린다. Material의 `Icons`를 섞어 쓰지 않는다.
+- 필요한 아이콘이 없으면 [`assets/icons/README.md`](./assets/icons/README.md)의 순서대로 더한다.
+
 ## 테스트
 
 - `test/`는 `lib/`와 같은 모양으로 둔다. `lib/features/map/screens/map_page.dart`의 테스트는 `test/features/map/screens/map_page_test.dart`다.
