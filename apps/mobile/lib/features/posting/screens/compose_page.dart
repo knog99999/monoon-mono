@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
+import 'package:monoon/features/posting/providers/posting_providers.dart';
 import 'package:monoon/features/posting/recorder/video_recorder.dart';
-import 'package:monoon/features/posting/widgets/recorded_video_preview.dart';
 
 /// 설명의 가장 긴 길이. 규칙의 정본은 `docs/function-spec/posting.md`다.
 const int maxCaptionLength = 100;
@@ -12,27 +13,21 @@ const int maxCaptionLength = 100;
 ///
 /// 올리면 쓴 설명을 가지고 닫힌다. 설명은 선택이라 빈 글자일 수 있다.
 /// 뒤로 가면 아무것도 가지지 않고 닫히고, 다시 찍게 된다.
-class ComposePage extends StatefulWidget {
-  const ComposePage({
-    super.key,
-    required this.video,
-    required this.cellName,
-    this.previewBuilder,
-  });
+///
+/// 찍은 영상을 보여줄 위젯은 [recordedVideoPreviewProvider]가 정한다.
+class ComposePage extends ConsumerStatefulWidget {
+  const ComposePage({super.key, required this.video, required this.cellName});
 
   final RecordedVideo video;
 
   /// 영상이 올라갈 칸의 이름. 찍은 순간의 칸으로 자동으로 정해져 바꿀 수 없다.
   final String cellName;
 
-  /// 찍은 영상을 보여줄 위젯. 주지 않으면 영상을 반복 재생한다.
-  final RecordedVideoPreviewBuilder? previewBuilder;
-
   @override
-  State<ComposePage> createState() => _ComposePageState();
+  ConsumerState<ComposePage> createState() => _ComposePageState();
 }
 
-class _ComposePageState extends State<ComposePage> {
+class _ComposePageState extends ConsumerState<ComposePage> {
   final _caption = TextEditingController();
 
   @override
@@ -48,9 +43,10 @@ class _ComposePageState extends State<ComposePage> {
     final scheme = Theme.of(context).colorScheme;
     final accent = MonoonColors.of(context).accent;
     final seconds = widget.video.length.inMilliseconds / 1000;
-    final preview =
-        widget.previewBuilder?.call(context, widget.video) ??
-        RecordedVideoPreview(video: widget.video);
+    final preview = ref.watch(recordedVideoPreviewProvider)(
+      context,
+      widget.video,
+    );
 
     return Scaffold(
       appBar: AppBar(

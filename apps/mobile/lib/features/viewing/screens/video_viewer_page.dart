@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:monoon/core/utils/format_age.dart';
 import 'package:monoon/designsystem/icons/monoon_icon.dart';
 import 'package:monoon/designsystem/theme/accent.dart';
 import 'package:monoon/domain/entities/story.dart';
 import 'package:monoon/domain/entities/video_post.dart';
 import 'package:monoon/features/viewing/playback/video_playback.dart';
+import 'package:monoon/features/viewing/providers/viewing_providers.dart';
 import 'package:monoon/features/viewing/viewmodels/like_controller.dart';
 import 'package:monoon/features/viewing/viewmodels/seen_videos.dart';
 import 'package:monoon/features/viewing/widgets/video_placeholder.dart';
@@ -176,7 +178,7 @@ class _EmptyCell extends StatelessWidget {
 }
 
 /// 한 사람의 영상 묶음을 보여주는 화면 한 장.
-class _StoryPage extends StatefulWidget {
+class _StoryPage extends ConsumerStatefulWidget {
   const _StoryPage({
     super.key,
     required this.story,
@@ -193,10 +195,10 @@ class _StoryPage extends StatefulWidget {
   final bool active;
 
   @override
-  State<_StoryPage> createState() => _StoryPageState();
+  ConsumerState<_StoryPage> createState() => _StoryPageState();
 }
 
-class _StoryPageState extends State<_StoryPage>
+class _StoryPageState extends ConsumerState<_StoryPage>
     with SingleTickerProviderStateMixin {
   /// 영상의 재생 위치. 진행 막대를 채우고, 끝나면 다음 영상으로 넘긴다.
   ///
@@ -290,7 +292,7 @@ class _StoryPageState extends State<_StoryPage>
 
   /// 재생 장치를 준비하고, 준비되면 영상과 시계를 함께 시작한다.
   Future<void> _prepare(VideoPost video, String filePath, int request) async {
-    final player = VideoPlaybackScope.of(context)(filePath);
+    final player = ref.read(videoPlaybackFactoryProvider)(filePath);
     _player = player;
     _playerVideoId = video.id;
 

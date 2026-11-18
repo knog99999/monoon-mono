@@ -166,6 +166,8 @@ loadCellStoriesProvider.overrideWith(
 - `domain`에는 provider를 두지 않는다. 유스케이스와 저장소 구현은 생성자로 필요한 것을 받는다.
 - 두 기능이 같은 유스케이스를 쓰면 각자 선언하고, `app`이 같은 구현을 양쪽에 연결한다.
 - 테스트는 같은 방법으로 가짜를 끼운다. 지금의 `FakeLocator`, `FakeRecorder`, `FakePlaybacks`가 그대로 이 자리에 들어간다.
+- 앱의 연결은 `app/di/app_overrides.dart`, 테스트의 연결은 `test/support/fake_overrides.dart` 한 곳에 모은다. `test/app/di/app_overrides_test.dart`가 기능이 선언한 provider를 둘 다 빠짐없이 연결하는지 본다. 새 provider를 선언하면 세 곳을 함께 고친다.
+- Riverpod 3의 `Override`, `ProviderListenable` 같은 타입은 `package:flutter_riverpod/misc.dart`에 있다.
 
 ## 기기 기능
 
@@ -253,8 +255,16 @@ Supabase나 기기의 오류
 
 ### 2단계: 주입과 계약
 
-1. Riverpod을 넣고, 지금의 `LikeScope`, `SeenScope`, `VideoPlaybackScope`와 생성자로 넘기던 장치를 provider로 바꾼다.
-2. 저장소 계약과 유스케이스를 만들고, 예시 데이터를 그 구현(`data/sample`)으로 만든다. `NeighborhoodStore`를 나눈다.
+PR을 셋으로 나눈다. 앞의 것이 끝나야 다음으로 간다.
+
+| 순서 | 내용 | 상태 |
+| --- | --- | --- |
+| 2-1 | 주입. 1번 | 끝남 |
+| 2-2 | 저장소 계약과 상태. 2번, 3번 | |
+| 2-3 | 화면 이동. 4번, 5번 | |
+
+1. Riverpod을 넣고, 생성자와 `VideoPlaybackScope`로 넘기던 기기 장치(카메라, 찍은 영상 미리보기, 영상 재생, 위치)를 provider로 바꾼다. 앱은 `app/di`에서 실제 장치를, 테스트는 가짜를 끼운다.
+2. 저장소 계약과 유스케이스를 만들고, 예시 데이터를 그 구현(`data/sample`)으로 만든다. `NeighborhoodStore`를 나누고, 앱 전체가 함께 보는 상태인 `LikeScope`와 `SeenScope`도 저장소로 옮긴다.
 3. 화면의 상태를 ViewModel로 옮긴다.
 4. go_router를 넣고, 위치 확인을 가드로 바꾼다. 찍고 올리는 흐름을 `features/posting`으로 옮긴다.
 5. "알려진 위반" 목록을 비운다.
