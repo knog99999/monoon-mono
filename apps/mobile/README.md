@@ -4,6 +4,16 @@
 
 무엇을 만드는지는 [`docs/`](../../docs/README.md)를 따른다.
 
+## 화면
+
+<img src="./screenshots/map.png" width="260" alt="지도 탭">
+
+| 고른 탭 | 탭을 옮기는 중 |
+| --- | --- |
+| <img src="./screenshots/tab-bar-rest.png" width="300" alt="고른 탭 뒤에 회색 바탕이 깔린 탭바"> | <img src="./screenshots/tab-bar-lens.png" width="300" alt="고른 탭의 바탕이 유리 렌즈로 부풀어 다음 탭으로 가는 중인 탭바"> |
+
+화면은 iOS 시뮬레이터에서 찍었다. 바뀌면 `screenshots/`의 파일을 다시 찍어 바꾼다.
+
 ## 현재 상태
 
 서버를 붙이기 전이다. 내 칸은 기기의 실제 위치로 정하고, 둘레의 칸과 다른 사람의 영상은 예시 데이터로 보여준다.
@@ -74,6 +84,8 @@ flutter test
 | `lib/designsystem/` | 테마, 강조 색, 아이콘 |
 | `assets/icons/` | 아이콘 파일. 출처와 더하는 방법은 그 폴더의 `README.md` |
 | `test/` | `lib/`와 같은 모양의 테스트. 가짜 장치는 `test/support/` |
+| `shaders/` | 탭바 렌즈의 굴절과 색수차를 그리는 셰이더 |
+| `screenshots/` | README에 쓰는 대표 화면 |
 | `test/architecture_test.dart` | 레이어 사이의 import 규칙 검사 |
 
 기능끼리는 서로 부르지 않고, 화면은 `data`를 직접 부르지 않는다. 어기면 `test/architecture_test.dart`가 실패한다.
